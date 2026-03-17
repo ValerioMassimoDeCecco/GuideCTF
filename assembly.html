@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚙️ Assembly x86/x64 — Guida Completa per CTF & Reverse Engineering</title>
+    <style>
+        :root {
+            --bg-primary: #080c14;
+            --bg-secondary: #0f1520;
+            --bg-card: #151d2e;
+            --bg-code: #0b1018;
+            --accent-green: #00ff9d;
+            --accent-blue: #3b82f6;
+            --accent-purple: #a855f7;
+            --accent-red: #ef4444;
+            --accent-yellow: #eab308;
+            --accent-orange: #f97316;
+            --accent-cyan: #06b6d4;
+            --accent-pink: #ec4899;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-color: #1e3a5f;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI','Inter',-apple-system,sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.75;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width:8px; }
+        ::-webkit-scrollbar-track { background:var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background:var(--accent-green); border-radius:4px; }
+
+        .bg-grid {
+            position:fixed; top:0; left:0; right:0; bottom:0;
+            background-image:
+                linear-gradient(rgba(0,255,157,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,157,0.015) 1px, transparent 1px);
+            background-size:60px 60px;
+            pointer-events:none; z-index:-1;
+        }
+
+        /* HERO */
+        .hero {
+            position:relative; text-align:center;
+            padding:80px 20px 60px;
+            background:linear-gradient(135deg,#080c14 0%,#18103a 50%,#080c14 100%);
+            border-bottom:1px solid var(--border-color);
+            overflow:hidden;
+        }
+        .hero::before {
+            content:''; position:absolute; inset:0;
+            background:
+                radial-gradient(circle at 25% 50%,rgba(0,255,157,0.06) 0%,transparent 50%),
+                radial-gradient(circle at 75% 50%,rgba(168,85,247,0.06) 0%,transparent 50%);
+        }
+        .hero h1 {
+            font-size:2.8em; position:relative;
+            background:linear-gradient(135deg,var(--accent-green),var(--accent-cyan),var(--accent-purple));
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+            background-clip:text; margin-bottom:12px;
+        }
+        .hero .subtitle { font-size:1.15em; color:var(--text-secondary); position:relative; }
+
+        /* TOC */
+        .toc { max-width:1150px; margin:40px auto; padding:0 20px; }
+        .toc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+        .toc-item {
+            display:flex; align-items:center; gap:10px;
+            padding:13px 18px; background:var(--bg-card);
+            border:1px solid var(--border-color); border-radius:10px;
+            text-decoration:none; color:var(--text-primary); transition:all .3s; font-size:.95em;
+        }
+        .toc-item:hover { border-color:var(--accent-green); transform:translateY(-2px); box-shadow:0 5px 20px rgba(0,255,157,.1); }
+        .toc-item .num {
+            background:linear-gradient(135deg,var(--accent-green),var(--accent-cyan));
+            color:var(--bg-primary); font-weight:800;
+            width:30px; height:30px; border-radius:7px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:.8em; flex-shrink:0;
+        }
+
+        /* CONTAINER */
+        .container { max-width:1150px; margin:0 auto; padding:20px; }
+        .section { margin-bottom:60px; scroll-margin-top:30px; }
+        .section-title {
+            font-size:1.9em; margin-bottom:22px; padding-bottom:10px;
+            border-bottom:2px solid var(--border-color);
+            display:flex; align-items:center; gap:10px;
+        }
+        h3 { font-size:1.35em; color:var(--accent-cyan); margin:28px 0 14px; display:flex; align-items:center; gap:8px; }
+        h4 { font-size:1.1em; color:var(--accent-purple); margin:18px 0 10px; }
+        h5 { font-size:1em; color:var(--accent-orange); margin:14px 0 8px; }
+        p { color:var(--text-secondary); margin-bottom:14px; }
+
+        /* CARDS */
+        .card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:22px; margin-bottom:18px; }
+        .card.warning { border-left:4px solid var(--accent-yellow); }
+        .card.danger  { border-left:4px solid var(--accent-red); }
+        .card.tip     { border-left:4px solid var(--accent-green); }
+        .card.info    { border-left:4px solid var(--accent-blue); }
+        .card-header { font-weight:700; font-size:1.05em; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+
+        /* CODE */
+        .code-block { position:relative; background:var(--bg-code); border:1px solid var(--border-color); border-radius:10px; margin:14px 0; overflow:hidden; }
+        .code-header {
+            display:flex; align-items:center; justify-content:space-between;
+            padding:8px 16px; background:rgba(255,255,255,.03);
+            border-bottom:1px solid var(--border-color); font-size:.83em;
+        }
+        .code-header .lang { color:var(--accent-green); font-weight:600; }
+        .code-header .badge {
+            padding:2px 10px; border-radius:20px; font-size:.78em; font-weight:600;
+        }
+        .badge-x86   { background:rgba(239,68,68,.12); color:var(--accent-red); }
+        .badge-x64   { background:rgba(168,85,247,.12); color:var(--accent-purple); }
+        .badge-nasm  { background:rgba(6,182,212,.12); color:var(--accent-cyan); }
+        .badge-gas   { background:rgba(246,130,31,.12); color:#f6821f; }
+        .badge-win   { background:rgba(0,120,215,.12); color:#0078d7; }
+        .badge-lin   { background:rgba(246,130,31,.12); color:#f6821f; }
+        .badge-both  { background:rgba(0,255,157,.12); color:var(--accent-green); }
+        .badge-gdb   { background:rgba(239,68,68,.12); color:var(--accent-red); }
+        .badge-py    { background:rgba(55,118,171,.12); color:#3776ab; }
+
+        pre { padding:16px; overflow-x:auto; font-family:'Cascadia Code','Fira Code','JetBrains Mono',monospace; font-size:.88em; line-height:1.65; }
+        code { font-family:'Cascadia Code','Fira Code','JetBrains Mono',monospace; }
+        .il { background:rgba(0,255,157,.1); color:var(--accent-green); padding:2px 7px; border-radius:4px; font-size:.88em; }
+
+        /* Syntax */
+        .cm  { color:#6a737d; }
+        .kw  { color:#ff7b72; }
+        .fn  { color:#d2a8ff; }
+        .str { color:#a5d6ff; }
+        .num { color:#79c0ff; }
+        .var { color:#ffa657; }
+        .op  { color:#ff7b72; }
+        .reg { color:#7ee787; }
+        .addr{ color:#79c0ff; }
+        .dir { color:#eab308; }
+        .lbl { color:#ec4899; }
+        .prompt { color:#00ff9d; }
+        .out { color:#8b949e; }
+
+        /* TABLE */
+        table { width:100%; border-collapse:collapse; margin:14px 0; font-size:.9em; }
+        th { background:rgba(0,255,157,.07); color:var(--accent-green); padding:11px 14px; text-align:left; border-bottom:2px solid var(--border-color); }
+        td { padding:9px 14px; border-bottom:1px solid rgba(255,255,255,.04); color:var(--text-secondary); }
+        tr:hover td { background:rgba(255,255,255,.02); }
+        td code, td .il { font-size:.85em; }
+
+        ul,ol { margin:10px 0 14px 20px; color:var(--text-secondary); }
+        li { margin-bottom:5px; }
+        li strong { color:var(--text-primary); }
+
+        .dual-panel { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0; }
+        @media(max-width:800px){ .dual-panel{grid-template-columns:1fr;} .hero h1{font-size:2em;} }
+
+        .example-scenario {
+            background:linear-gradient(135deg,rgba(168,85,247,.04),rgba(0,255,157,.04));
+            border:1px solid var(--border-color); border-radius:12px;
+            padding:22px; margin:18px 0;
+        }
+        .example-scenario h4 { color:var(--accent-orange); margin-top:0; }
+
+        .edge-badge {
+            display:inline-block; background:rgba(239,68,68,.14); color:var(--accent-red);
+            font-size:.73em; padding:2px 8px; border-radius:4px; font-weight:700; margin-left:6px; vertical-align:middle;
+        }
+
+        .diff-easy   { display:inline-block; padding:2px 9px; border-radius:4px; font-size:.78em; font-weight:700; background:rgba(0,255,157,.14); color:var(--accent-green); }
+        .diff-medium { display:inline-block; padding:2px 9px; border-radius:4px; font-size:.78em; font-weight:700; background:rgba(234,179,8,.14); color:var(--accent-yellow); }
+        .diff-hard   { display:inline-block; padding:2px 9px; border-radius:4px; font-size:.78em; font-weight:700; background:rgba(239,68,68,.14); color:var(--accent-red); }
+
+        .reg-table td:first-child { font-family:'Cascadia Code',monospace; color:var(--accent-green); font-weight:600; }
+
+        .cheatsheet-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin:14px 0; }
+        .cheat-item { background:var(--bg-code); border:1px solid var(--border-color); border-radius:8px; padding:11px 14px; }
+        .cheat-item .cheat-cmd { font-family:'Cascadia Code',monospace; color:var(--accent-green); font-size:.88em; }
+        .cheat-item .cheat-desc { color:var(--text-secondary); font-size:.8em; margin-top:3px; }
+
+        .highlight-box { background:rgba(0,255,157,.04); border:1px dashed var(--accent-green); border-radius:8px; padding:14px 18px; margin:14px 0; }
+
+        hr { border:none; border-top:1px solid var(--border-color); margin:30px 0; }
+
+        footer { text-align:center; padding:40px 20px; border-top:1px solid var(--border-color); color:var(--text-secondary); font-size:.88em; }
+
+        .tool-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin:18px 0; }
+        .tool-card { background:var(--bg-card); border:1px solid var(--border-color); border-radius:10px; padding:18px; transition:all .3s; }
+        .tool-card:hover { border-color:var(--accent-purple); }
+        .tool-name { font-size:1.1em; font-weight:700; color:var(--accent-green); margin-bottom:4px; }
+        .tool-desc { font-size:.88em; color:var(--text-secondary); }
+
+        .step-list { counter-reset:steps; list-style:none; margin-left:0; }
+        .step-list li { counter-increment:steps; padding:9px 14px 9px 48px; position:relative; margin-bottom:8px; background:rgba(255,255,255,.02); border-radius:8px; }
+        .step-list li::before {
+            content:counter(steps); position:absolute; left:10px; top:9px;
+            width:24px; height:24px; background:var(--accent-green); color:var(--bg-primary);
+            border-radius:50%; display:flex; align-items:center; justify-content:center;
+            font-weight:800; font-size:.78em;
+        }
+
+        .visual-box {
+            background: var(--bg-code); border:1px solid var(--border-color); border-radius:10px;
+            padding:20px; margin:14px 0; font-family:'Cascadia Code',monospace; font-size:.85em;
+            line-height:1.8; overflow-x:auto;
+        }
+
+        .mem-row { display:flex; gap:0; margin:2px 0; }
+        .mem-cell {
+            border:1px solid var(--border-color); padding:4px 10px; min-width:60px; text-align:center;
+            font-size:.82em;
+        }
+        .mem-label { color:var(--accent-cyan); font-weight:600; min-width:100px; display:flex; align-items:center; }
+        .mem-highlight { background:rgba(0,255,157,.1); border-color:var(--accent-green); color:var(--accent-green); font-weight:600; }
+        .mem-warning { background:rgba(239,68,68,.1); border-color:var(--accent-red); color:var(--accent-red); }
+    </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<!-- ===================== HERO ===================== -->
+<header class="hero">
+    <h1>⚙️ Assembly x86 / x64</h1>
+    <p class="subtitle">Guida completa per CTF & Reverse Engineering — Istruzioni, registri, stack, pattern, edge cases</p>
+</header>
+
+<!-- ===================== TOC ===================== -->
+<nav class="toc">
+    <div class="toc-grid">
+        <a href="#s1"  class="toc-item"><span class="num">01</span> Architettura & Registri</a>
+        <a href="#s2"  class="toc-item"><span class="num">02</span> Sintassi Intel vs AT&T</a>
+        <a href="#s3"  class="toc-item"><span class="num">03</span> Istruzioni Data Movement</a>
+        <a href="#s4"  class="toc-item"><span class="num">04</span> Aritmetica & Logica</a>
+        <a href="#s5"  class="toc-item"><span class="num">05</span> Flags & Confronti</a>
+        <a href="#s6"  class="toc-item"><span class="num">06</span> Salti & Control Flow</a>
+        <a href="#s7"  class="toc-item"><span class="num">07</span> Stack & Calling Convention</a>
+        <a href="#s8"  class="toc-item"><span class="num">08</span> Funzioni & Prologue/Epilogue</a>
+        <a href="#s9"  class="toc-item"><span class="num">09</span> Indirizzamento & Memoria</a>
+        <a href="#s10" class="toc-item"><span class="num">10</span> Pattern CTF in Assembly</a>
+        <a href="#s11" class="toc-item"><span class="num">11</span> Edge Cases & Trappole</a>
+        <a href="#s12" class="toc-item"><span class="num">12</span> Leggere Disassembly Reale</a>
+        <a href="#s13" class="toc-item"><span class="num">13</span> Scrivere & Compilare ASM</a>
+        <a href="#s14" class="toc-item"><span class="num">14</span> Esempi Pratici Completi</a>
+        <a href="#s15" class="toc-item"><span class="num">15</span> Syscall Linux & Windows</a>
+        <a href="#s16" class="toc-item"><span class="num">16</span> Cheatsheet Mega-Rapido</a>
+    </div>
+</nav>
+
+<main class="container">
+
+<!-- ==================== SEZIONE 1 ==================== -->
+<section id="s1" class="section">
+    <h2 class="section-title">🏗️ 1. Architettura & Registri</h2>
+
+    <h3>📐 Registri General Purpose — x86 (32-bit)</h3>
+    <table class="reg-table">
+        <tr><th>32-bit</th><th>16-bit</th><th>8-bit high</th><th>8-bit low</th><th>Uso convenzionale</th></tr>
+        <tr><td>EAX</td><td>AX</td><td>AH</td><td>AL</td><td>Accumulatore, valore di ritorno</td></tr>
+        <tr><td>EBX</td><td>BX</td><td>BH</td><td>BL</td><td>Base pointer (callee-saved)</td></tr>
+        <tr><td>ECX</td><td>CX</td><td>CH</td><td>CL</td><td>Counter (loop, shift)</td></tr>
+        <tr><td>EDX</td><td>DX</td><td>DH</td><td>DL</td><td>Data, I/O, moltiplicazione</td></tr>
+        <tr><td>ESI</td><td>SI</td><td>—</td><td>SIL*</td><td>Source index (string ops)</td></tr>
+        <tr><td>EDI</td><td>DI</td><td>—</td><td>DIL*</td><td>Destination index</td></tr>
+        <tr><td>EBP</td><td>BP</td><td>—</td><td>BPL*</td><td>Base/Frame pointer</td></tr>
+        <tr><td>ESP</td><td>SP</td><td>—</td><td>SPL*</td><td>Stack pointer</td></tr>
+    </table>
+    <p><small>* SIL, DIL, BPL, SPL accessibili solo in x64 mode</small></p>
+
+    <h3>📐 Registri — x64 (64-bit)</h3>
+    <table class="reg-table">
+        <tr><th>64-bit</th><th>32-bit</th><th>16-bit</th><th>8-bit low</th><th>Uso in System V ABI (Linux)</th></tr>
+        <tr><td>RAX</td><td>EAX</td><td>AX</td><td>AL</td><td>Valore di ritorno</td></tr>
+        <tr><td>RBX</td><td>EBX</td><td>BX</td><td>BL</td><td>Callee-saved</td></tr>
+        <tr><td>RCX</td><td>ECX</td><td>CX</td><td>CL</td><td>4° argomento</td></tr>
+        <tr><td>RDX</td><td>EDX</td><td>DX</td><td>DL</td><td>3° argomento</td></tr>
+        <tr><td>RSI</td><td>ESI</td><td>SI</td><td>SIL</td><td>2° argomento</td></tr>
+        <tr><td>RDI</td><td>EDI</td><td>DI</td><td>DIL</td><td>1° argomento</td></tr>
+        <tr><td>RBP</td><td>EBP</td><td>BP</td><td>BPL</td><td>Frame pointer (callee-saved)</td></tr>
+        <tr><td>RSP</td><td>ESP</td><td>SP</td><td>SPL</td><td>Stack pointer</td></tr>
+        <tr><td>R8</td><td>R8D</td><td>R8W</td><td>R8B</td><td>5° argomento</td></tr>
+        <tr><td>R9</td><td>R9D</td><td>R9W</td><td>R9B</td><td>6° argomento</td></tr>
+        <tr><td>R10-R11</td><td>R10D-R11D</td><td>—</td><td>—</td><td>Caller-saved temporanei</td></tr>
+        <tr><td>R12-R15</td><td>R12D-R15D</td><td>—</td><td>—</td><td>Callee-saved</td></tr>
+        <tr><td>RIP</td><td>EIP</td><td>IP</td><td>—</td><td>Instruction pointer</td></tr>
+    </table>
+
+    <div class="card info">
+        <div class="card-header">🔑 Windows x64 Calling Convention (diversa!)</div>
+        <p>Su Windows x64, i primi 4 argomenti vanno in <span class="il">RCX, RDX, R8, R9</span> (non RDI, RSI come Linux).<br>
+        Inoltre c'è lo <strong>"shadow space"</strong>: 32 byte riservati sullo stack anche se gli argomenti sono nei registri.</p>
+    </div>
+
+    <h3>🏁 EFLAGS / RFLAGS — I flag più importanti</h3>
+    <table>
+        <tr><th>Flag</th><th>Bit</th><th>Nome</th><th>Quando è 1 (set)</th></tr>
+        <tr><td><span class="il">ZF</span></td><td>6</td><td>Zero Flag</td><td>Risultato == 0 (es. CMP uguali)</td></tr>
+        <tr><td><span class="il">SF</span></td><td>7</td><td>Sign Flag</td><td>Risultato negativo (MSB == 1)</td></tr>
+        <tr><td><span class="il">CF</span></td><td>0</td><td>Carry Flag</td><td>Unsigned overflow / borrow</td></tr>
+        <tr><td><span class="il">OF</span></td><td>11</td><td>Overflow Flag</td><td>Signed overflow</td></tr>
+        <tr><td><span class="il">DF</span></td><td>10</td><td>Direction Flag</td><td>String ops vanno al contrario (decrement)</td></tr>
+        <tr><td><span class="il">PF</span></td><td>2</td><td>Parity Flag</td><td>Numero pari di bit 1 nel byte basso</td></tr>
+    </table>
+
+    <h3>📏 Dimensioni dei dati</h3>
+    <table>
+        <tr><th>Nome ASM</th><th>Dimensione</th><th>Tipo C</th><th>Esempio registro</th></tr>
+        <tr><td>BYTE</td><td>1 byte (8 bit)</td><td>char</td><td>AL, BL, CL</td></tr>
+        <tr><td>WORD</td><td>2 byte (16 bit)</td><td>short</td><td>AX, BX, CX</td></tr>
+        <tr><td>DWORD</td><td>4 byte (32 bit)</td><td>int</td><td>EAX, EBX, ECX</td></tr>
+        <tr><td>QWORD</td><td>8 byte (64 bit)</td><td>long/pointer (x64)</td><td>RAX, RBX, RCX</td></tr>
+    </table>
+
+    <div class="card warning">
+        <div class="card-header">⚠️ Trappola: Scrivere su un registro a 32-bit in x64 azzera i 32 bit alti!</div>
+        <p><span class="il">MOV EAX, 1</span> in x64 → RAX diventa <span class="il">0x0000000000000001</span> (i 32 bit alti azzerati!).<br>
+        Ma <span class="il">MOV AX, 1</span> → modifica solo i 16 bit bassi, i bit alti <strong>restano invariati</strong>.</p>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 2 ==================== -->
+<section id="s2" class="section">
+    <h2 class="section-title">📝 2. Sintassi Intel vs AT&T</h2>
+
+    <p>I due stili di sintassi assembly. La maggior parte dei tool CTF (IDA, Ghidra, x64dbg, NASM) usa Intel. GDB di default usa AT&T, ma si può cambiare.</p>
+
+    <div class="dual-panel">
+        <div>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Intel Syntax</span><span class="badge badge-nasm">NASM/IDA/Ghidra</span></div>
+                <pre><span class="cm">; dst, src  (destinazione PRIMA)</span>
+<span class="cm">; Nessun prefisso su registri</span>
+<span class="cm">; Dimensione esplicita con BYTE/WORD/DWORD</span>
+
+<span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">42</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">ebx</span>]
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">ebx</span>+<span class="reg">ecx</span>*<span class="num">4</span>+<span class="num">8</span>]
+<span class="kw">mov</span>    <span class="kw">byte</span> [<span class="reg">eax</span>], <span class="num">0x41</span>
+<span class="kw">add</span>    <span class="reg">eax</span>, <span class="num">10</span>
+<span class="kw">push</span>   <span class="reg">ebp</span>
+<span class="kw">call</span>   <span class="fn">printf</span>
+<span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">ebx</span>+<span class="num">4</span>]</pre>
+            </div>
+        </div>
+        <div>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">AT&T Syntax</span><span class="badge badge-gas">GAS/GDB default</span></div>
+                <pre><span class="cm"># src, dst  (sorgente PRIMA)</span>
+<span class="cm"># Prefisso % su registri, $ su immediati</span>
+<span class="cm"># Suffisso b/w/l/q per dimensione</span>
+
+<span class="kw">movl</span>   $<span class="num">42</span>, %<span class="reg">eax</span>
+<span class="kw">movl</span>   (%<span class="reg">ebx</span>), %<span class="reg">eax</span>
+<span class="kw">movl</span>   <span class="num">8</span>(%<span class="reg">ebx</span>,%<span class="reg">ecx</span>,<span class="num">4</span>), %<span class="reg">eax</span>
+<span class="kw">movb</span>   $<span class="num">0x41</span>, (%<span class="reg">eax</span>)
+<span class="kw">addl</span>   $<span class="num">10</span>, %<span class="reg">eax</span>
+<span class="kw">pushl</span>  %<span class="reg">ebp</span>
+<span class="kw">call</span>   <span class="fn">printf</span>
+<span class="kw">leal</span>   <span class="num">4</span>(%<span class="reg">ebx</span>), %<span class="reg">eax</span></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="card tip">
+        <div class="card-header">💡 Cambiare sintassi in GDB</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">GDB</span></div>
+            <pre><span class="prompt">gef></span> set disassembly-flavor intel   <span class="cm"># MOLTO meglio per CTF</span>
+<span class="cm"># Mettilo in ~/.gdbinit per renderlo permanente:</span>
+<span class="prompt">$</span> echo "set disassembly-flavor intel" >> ~/.gdbinit</pre>
+        </div>
+    </div>
+
+    <table>
+        <tr><th>Aspetto</th><th>Intel</th><th>AT&T</th></tr>
+        <tr><td>Ordine operandi</td><td><span class="il">dst, src</span></td><td><span class="il">src, dst</span></td></tr>
+        <tr><td>Registri</td><td><span class="il">eax</span></td><td><span class="il">%eax</span></td></tr>
+        <tr><td>Immediati</td><td><span class="il">42</span> o <span class="il">0x2a</span></td><td><span class="il">$42</span> o <span class="il">$0x2a</span></td></tr>
+        <tr><td>Dimensione memoria</td><td><span class="il">DWORD [addr]</span></td><td>Suffisso: <span class="il">movl</span></td></tr>
+        <tr><td>Indirizzamento</td><td><span class="il">[base+idx*scale+disp]</span></td><td><span class="il">disp(base,idx,scale)</span></td></tr>
+    </table>
+</section>
+
+<!-- ==================== SEZIONE 3 ==================== -->
+<section id="s3" class="section">
+    <h2 class="section-title">📦 3. Istruzioni Data Movement</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Assembly x86/x64 — Intel Syntax</span><span class="badge badge-nasm">Intel</span></div>
+        <pre><span class="cm">; ===== MOV — Copia dati =====</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">42</span>                <span class="cm">; eax = 42 (immediato)</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax = ebx (registro)</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">ebx</span>]              <span class="cm">; eax = *(int*)ebx (da memoria)</span>
+<span class="kw">mov</span>    [<span class="reg">ebx</span>], <span class="reg">eax</span>              <span class="cm">; *(int*)ebx = eax (in memoria)</span>
+<span class="kw">mov</span>    <span class="kw">byte</span> [<span class="reg">eax</span>], <span class="num">0x41</span>       <span class="cm">; *(char*)eax = 'A'</span>
+<span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">ebp</span>-<span class="num">0x10</span>], <span class="num">0</span>   <span class="cm">; variabile locale = 0</span>
+
+<span class="cm">; ===== MOVZX — Move with Zero Extension =====</span>
+<span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="kw">byte</span> [<span class="reg">esi</span>]       <span class="cm">; carica 1 byte, estendi con zeri a 32 bit</span>
+<span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="reg">bl</span>                <span class="cm">; eax = bl (zero-extended)</span>
+<span class="cm">; Usatissimo per leggere caratteri: char c = str[i]</span>
+
+<span class="cm">; ===== MOVSX — Move with Sign Extension =====</span>
+<span class="kw">movsx</span>  <span class="reg">eax</span>, <span class="kw">byte</span> [<span class="reg">esi</span>]       <span class="cm">; estendi con segno (signed char → int)</span>
+<span class="kw">movsxd</span> <span class="reg">rax</span>, <span class="reg">ecx</span>               <span class="cm">; x64: sign-extend 32→64 bit</span>
+
+<span class="cm">; ===== LEA — Load Effective Address =====</span>
+<span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">ebx</span>+<span class="num">4</span>]           <span class="cm">; eax = ebx + 4 (NON legge memoria!)</span>
+<span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">ebx</span>+<span class="reg">ecx</span>*<span class="num">4</span>]       <span class="cm">; eax = ebx + ecx*4 (aritmetica rapida)</span>
+<span class="kw">lea</span>    <span class="reg">rdi</span>, [<span class="reg">rip</span>+<span class="num">0x2a3f</span>]     <span class="cm">; x64 PIE: indirizzo relativo a RIP</span>
+
+<span class="cm">; ===== XCHG — Scambia =====</span>
+<span class="kw">xchg</span>   <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; swap(eax, ebx)</span>
+
+<span class="cm">; ===== PUSH / POP =====</span>
+<span class="kw">push</span>   <span class="reg">eax</span>                    <span class="cm">; ESP -= 4; [ESP] = EAX</span>
+<span class="kw">pop</span>    <span class="reg">eax</span>                    <span class="cm">; EAX = [ESP]; ESP += 4</span>
+<span class="kw">push</span>   <span class="num">0x41</span>                   <span class="cm">; push immediato</span>
+
+<span class="cm">; ===== CMOVcc — Conditional Move =====</span>
+<span class="kw">cmove</span>  <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax = ebx SE ZF==1 (if equal)</span>
+<span class="kw">cmovne</span> <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax = ebx SE ZF==0 (if not equal)</span>
+<span class="kw">cmovg</span>  <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax = ebx SE greater (signed)</span></pre>
+    </div>
+
+    <div class="card warning">
+        <div class="card-header">⚠️ LEA vs MOV — Confusione comune!</div>
+        <p><span class="il">MOV EAX, [EBX+4]</span> → legge il valore <strong>dalla memoria</strong> all'indirizzo EBX+4<br>
+        <span class="il">LEA EAX, [EBX+4]</span> → calcola l'indirizzo EBX+4 e lo mette in EAX, <strong>senza accedere alla memoria</strong>.<br>
+        LEA è spesso usato come <strong>aritmetica veloce</strong>: <span class="il">LEA EAX, [EBX+ECX*2]</span> = <span class="il">EAX = EBX + ECX*2</span>.</p>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case: LEA per calcoli "strani"</div>
+        <p>Il compilatore usa LEA per fare operazioni che non hanno nulla a che fare con indirizzi:</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Assembly</span></div>
+            <pre><span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">rax</span>+<span class="reg">rax</span>*<span class="num">4</span>]     <span class="cm">; eax = rax * 5</span>
+<span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">rax</span>*<span class="num">8</span>+<span class="num">3</span>]       <span class="cm">; eax = rax * 8 + 3</span>
+<span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">rdi</span>+<span class="reg">rdi</span>*<span class="num">2</span>]     <span class="cm">; eax = rdi * 3</span>
+<span class="kw">shl</span>    <span class="reg">eax</span>, <span class="num">1</span>                <span class="cm">; eax *= 2</span>
+<span class="cm">; Totale: eax = rdi * 6 — il compilatore moltiplica senza MUL!</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 4 ==================== -->
+<section id="s4" class="section">
+    <h2 class="section-title">🔢 4. Aritmetica & Logica</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Assembly x86/x64</span><span class="badge badge-nasm">Intel</span></div>
+        <pre><span class="cm">; ===== ARITMETICA =====</span>
+<span class="kw">add</span>    <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax += ebx</span>
+<span class="kw">add</span>    <span class="reg">eax</span>, <span class="num">10</span>                <span class="cm">; eax += 10</span>
+<span class="kw">sub</span>    <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax -= ebx</span>
+<span class="kw">inc</span>    <span class="reg">eax</span>                    <span class="cm">; eax++ (non modifica CF!)</span>
+<span class="kw">dec</span>    <span class="reg">eax</span>                    <span class="cm">; eax--</span>
+<span class="kw">neg</span>    <span class="reg">eax</span>                    <span class="cm">; eax = -eax (complemento a 2)</span>
+
+<span class="cm">; ===== MOLTIPLICAZIONE =====</span>
+<span class="kw">imul</span>   <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax *= ebx (signed)</span>
+<span class="kw">imul</span>   <span class="reg">eax</span>, <span class="reg">ebx</span>, <span class="num">10</span>          <span class="cm">; eax = ebx * 10</span>
+<span class="kw">imul</span>   <span class="reg">ebx</span>                    <span class="cm">; EDX:EAX = EAX * EBX (risultato 64-bit!)</span>
+<span class="kw">mul</span>    <span class="reg">ebx</span>                    <span class="cm">; EDX:EAX = EAX * EBX (unsigned)</span>
+
+<span class="cm">; ===== DIVISIONE =====</span>
+<span class="cm">; ATTENZIONE: dividendo SEMPRE in EDX:EAX (o RDX:RAX in x64)</span>
+<span class="kw">cdq</span>                            <span class="cm">; Sign-extend EAX → EDX:EAX (PRIMA di idiv!)</span>
+<span class="kw">idiv</span>   <span class="reg">ebx</span>                    <span class="cm">; EAX = EDX:EAX / EBX (quoziente)</span>
+                               <span class="cm">; EDX = EDX:EAX % EBX (resto!)</span>
+<span class="kw">xor</span>    <span class="reg">edx</span>, <span class="reg">edx</span>               <span class="cm">; Zero-extend per unsigned</span>
+<span class="kw">div</span>    <span class="reg">ebx</span>                    <span class="cm">; unsigned division</span>
+
+<span class="cm">; ===== LOGICA BIT A BIT =====</span>
+<span class="kw">and</span>    <span class="reg">eax</span>, <span class="num">0xFF</span>              <span class="cm">; eax &= 0xFF (maschera byte basso)</span>
+<span class="kw">or</span>     <span class="reg">eax</span>, <span class="num">0x20</span>              <span class="cm">; eax |= 0x20 (set bit 5 → tolower)</span>
+<span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; eax ^= ebx</span>
+<span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">eax</span>               <span class="cm">; eax = 0 (modo idiomatico!)</span>
+<span class="kw">not</span>    <span class="reg">eax</span>                    <span class="cm">; eax = ~eax (bitwise NOT)</span>
+<span class="kw">test</span>   <span class="reg">eax</span>, <span class="reg">eax</span>               <span class="cm">; AND senza salvare: setta ZF se eax==0</span>
+
+<span class="cm">; ===== SHIFT & ROTATE =====</span>
+<span class="kw">shl</span>    <span class="reg">eax</span>, <span class="num">3</span>                <span class="cm">; eax <<= 3 (moltiplica per 8)</span>
+<span class="kw">shr</span>    <span class="reg">eax</span>, <span class="num">1</span>                <span class="cm">; eax >>= 1 (dividi per 2, unsigned)</span>
+<span class="kw">sar</span>    <span class="reg">eax</span>, <span class="num">1</span>                <span class="cm">; Arithmetic shift right (preserva segno)</span>
+<span class="kw">rol</span>    <span class="reg">al</span>, <span class="num">3</span>                 <span class="cm">; Rotate left 3 bit</span>
+<span class="kw">ror</span>    <span class="reg">al</span>, <span class="num">3</span>                 <span class="cm">; Rotate right 3 bit</span>
+<span class="kw">shl</span>    <span class="reg">eax</span>, <span class="reg">cl</span>               <span class="cm">; shift di CL posizioni (variabile!)</span></pre>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case: Divisione — il registro fantasma EDX</div>
+        <p>IDIV e DIV usano <strong>sempre</strong> la coppia EDX:EAX come dividendo. Se dimentichi di azzerare/sign-extendere EDX, ottieni risultati sbagliati o un crash (Division Error #DE)!</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Errore comune vs Corretto</span></div>
+            <pre><span class="cm">; ❌ SBAGLIATO — EDX contiene spazzatura!</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">100</span>
+<span class="kw">mov</span>    <span class="reg">ebx</span>, <span class="num">3</span>
+<span class="kw">idiv</span>   <span class="reg">ebx</span>                    <span class="cm">; BOOM! EDX ha spazzatura</span>
+
+<span class="cm">; ✅ CORRETTO (signed)</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">100</span>
+<span class="kw">cdq</span>                            <span class="cm">; EDX = sign extension di EAX</span>
+<span class="kw">mov</span>    <span class="reg">ebx</span>, <span class="num">3</span>
+<span class="kw">idiv</span>   <span class="reg">ebx</span>                    <span class="cm">; EAX=33, EDX=1 (resto)</span>
+
+<span class="cm">; ✅ CORRETTO (unsigned)</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">100</span>
+<span class="kw">xor</span>    <span class="reg">edx</span>, <span class="reg">edx</span>               <span class="cm">; EDX = 0</span>
+<span class="kw">mov</span>    <span class="reg">ebx</span>, <span class="num">3</span>
+<span class="kw">div</span>    <span class="reg">ebx</span></pre>
+        </div>
+    </div>
+
+    <div class="card warning">
+        <div class="card-header">⚠️ XOR EAX, EAX — Perché e quando lo vedi</div>
+        <p><span class="il">XOR EAX, EAX</span> è il modo standard per azzerare un registro. È più corto (2 byte) e veloce di <span class="il">MOV EAX, 0</span> (5 byte). Lo vedrai ovunque nel disassembly. Significa semplicemente <span class="il">EAX = 0</span>.</p>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 5 ==================== -->
+<section id="s5" class="section">
+    <h2 class="section-title">🏁 5. Flags & Confronti</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Assembly</span><span class="badge badge-nasm">Intel</span></div>
+        <pre><span class="cm">; ===== CMP — Confronto (SUB senza salvare il risultato) =====</span>
+<span class="kw">cmp</span>    <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; calcola eax - ebx, setta i flag</span>
+<span class="cm">; Se eax == ebx → ZF=1</span>
+<span class="cm">; Se eax > ebx  → ZF=0, CF=0 (unsigned) o SF==OF (signed)</span>
+<span class="cm">; Se eax < ebx  → CF=1 (unsigned) o SF≠OF (signed)</span>
+
+<span class="cm">; ===== TEST — AND logico senza salvare =====</span>
+<span class="kw">test</span>   <span class="reg">eax</span>, <span class="reg">eax</span>               <span class="cm">; AND eax, eax → setta ZF se eax==0</span>
+<span class="cm">; Usatissimo per: if (eax == 0) → test eax, eax + JZ</span>
+<span class="cm">;                 if (eax != 0) → test eax, eax + JNZ</span>
+
+<span class="kw">test</span>   <span class="reg">al</span>, <span class="num">1</span>                  <span class="cm">; Controlla se bit 0 è set → pari/dispari</span>
+<span class="cm">; JZ → pari, JNZ → dispari</span>
+
+<span class="kw">test</span>   <span class="reg">eax</span>, <span class="num">0x80</span>              <span class="cm">; Controlla bit 7 (segno in byte)</span></pre>
+    </div>
+
+    <h3>🔍 Come CMP e TEST settano i flag — Tabella</h3>
+    <table>
+        <tr><th>Istruzione</th><th>Condizione</th><th>ZF</th><th>CF</th><th>SF</th><th>OF</th></tr>
+        <tr><td><span class="il">CMP EAX, EBX</span> dove EAX == EBX</td><td>Uguali</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td><span class="il">CMP EAX, EBX</span> dove EAX > EBX (unsigned)</td><td>Sopra</td><td>0</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td><span class="il">CMP EAX, EBX</span> dove EAX < EBX (unsigned)</td><td>Sotto</td><td>0</td><td>1</td><td>—</td><td>—</td></tr>
+        <tr><td><span class="il">TEST EAX, EAX</span> dove EAX == 0</td><td>Zero</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td><span class="il">TEST EAX, EAX</span> dove EAX != 0</td><td>Non-zero</td><td>0</td><td>0</td><td>—</td><td>0</td></tr>
+    </table>
+
+    <div class="card tip">
+        <div class="card-header">💡 Riconoscere pattern nel decompilato</div>
+        <p>Quando vedi <span class="il">CMP + Jcc</span> nel disassembly, stai guardando un <strong>if</strong> in C:</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">ASM → C</span></div>
+            <pre><span class="cm">; Assembly:</span>
+<span class="kw">cmp</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x4</span>], <span class="num">0x1337</span>
+<span class="kw">jne</span>    <span class="lbl">.wrong</span>
+<span class="cm">; ... codice "correct" ...</span>
+<span class="lbl">.wrong:</span>
+<span class="cm">; ... codice "wrong" ...</span>
+
+<span class="cm">// Equivalente C:</span>
+<span class="cm">// if (local_var != 0x1337) goto wrong;</span>
+<span class="cm">// oppure: if (local_var == 0x1337) { correct } else { wrong }</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 6 ==================== -->
+<section id="s6" class="section">
+    <h2 class="section-title">🔀 6. Salti & Control Flow</h2>
+
+    <h3>Salti condizionali (Jcc)</h3>
+    <table>
+        <tr><th>Istruzione</th><th>Condizione</th><th>Flag</th><th>Equivalente C</th><th>Tipo</th></tr>
+        <tr><td><span class="il">JE / JZ</span></td><td>Equal / Zero</td><td>ZF=1</td><td>if (a == b)</td><td>Entrambi</td></tr>
+        <tr><td><span class="il">JNE / JNZ</span></td><td>Not Equal</td><td>ZF=0</td><td>if (a != b)</td><td>Entrambi</td></tr>
+        <tr><td><span class="il">JA / JNBE</span></td><td>Above</td><td>CF=0 & ZF=0</td><td>if (a > b)</td><td>Unsigned</td></tr>
+        <tr><td><span class="il">JAE / JNB / JNC</span></td><td>Above or Equal</td><td>CF=0</td><td>if (a >= b)</td><td>Unsigned</td></tr>
+        <tr><td><span class="il">JB / JNAE / JC</span></td><td>Below</td><td>CF=1</td><td>if (a < b)</td><td>Unsigned</td></tr>
+        <tr><td><span class="il">JBE / JNA</span></td><td>Below or Equal</td><td>CF=1 | ZF=1</td><td>if (a <= b)</td><td>Unsigned</td></tr>
+        <tr><td><span class="il">JG / JNLE</span></td><td>Greater</td><td>ZF=0 & SF=OF</td><td>if (a > b)</td><td>Signed</td></tr>
+        <tr><td><span class="il">JGE / JNL</span></td><td>Greater or Equal</td><td>SF=OF</td><td>if (a >= b)</td><td>Signed</td></tr>
+        <tr><td><span class="il">JL / JNGE</span></td><td>Less</td><td>SF≠OF</td><td>if (a < b)</td><td>Signed</td></tr>
+        <tr><td><span class="il">JLE / JNG</span></td><td>Less or Equal</td><td>ZF=1 | SF≠OF</td><td>if (a <= b)</td><td>Signed</td></tr>
+        <tr><td><span class="il">JS</span></td><td>Sign (negativo)</td><td>SF=1</td><td>if (a < 0)</td><td>Signed</td></tr>
+        <tr><td><span class="il">JNS</span></td><td>Not Sign</td><td>SF=0</td><td>if (a >= 0)</td><td>Signed</td></tr>
+    </table>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case CRITICO: Signed vs Unsigned jumps</div>
+        <p>Confondere <span class="il">JA</span> (unsigned) con <span class="il">JG</span> (signed) è un errore comune nelle CTF!</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Esempio</span></div>
+            <pre><span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">0xFFFFFFFF</span>       <span class="cm">; = -1 signed, = 4294967295 unsigned</span>
+<span class="kw">cmp</span>    <span class="reg">eax</span>, <span class="num">1</span>
+<span class="kw">ja</span>     <span class="lbl">.sopra</span>                 <span class="cm">; SALTA! (4294967295 > 1 unsigned)</span>
+<span class="kw">jg</span>     <span class="lbl">.maggiore</span>              <span class="cm">; NON SALTA! (-1 < 1 signed)</span>
+
+<span class="cm">; Questo edge case appare spesso quando ci sono cast impliciti</span>
+<span class="cm">; o confronti tra size_t e int.</span></pre>
+        </div>
+    </div>
+
+    <h3>Salti incondizionati & Loop</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Assembly</span></div>
+        <pre><span class="cm">; ===== JMP — Salto incondizionato =====</span>
+<span class="kw">jmp</span>    <span class="lbl">.label</span>                 <span class="cm">; salta a label</span>
+<span class="kw">jmp</span>    <span class="reg">rax</span>                    <span class="cm">; jump indiretto (jump table / vtable)</span>
+<span class="kw">jmp</span>    [<span class="reg">rax</span>+<span class="reg">rcx</span>*<span class="num">8</span>]            <span class="cm">; switch/case: jump table[rcx]</span>
+
+<span class="cm">; ===== CALL / RET =====</span>
+<span class="kw">call</span>   <span class="fn">check_flag</span>             <span class="cm">; PUSH RIP(next); JMP check_flag</span>
+<span class="kw">ret</span>                            <span class="cm">; POP RIP (ritorna al chiamante)</span>
+
+<span class="cm">; ===== LOOP (raramente usato dal compilatore) =====</span>
+<span class="kw">mov</span>    <span class="reg">ecx</span>, <span class="num">10</span>
+<span class="lbl">.loop:</span>
+    <span class="cm">; ... corpo del loop ...</span>
+    <span class="kw">loop</span>   <span class="lbl">.loop</span>              <span class="cm">; ECX--; se ECX!=0 salta a .loop</span>
+
+<span class="cm">; ===== FOR LOOP tipico (come lo genera il compilatore) =====</span>
+<span class="cm">; for (int i = 0; i < 10; i++)</span>
+    <span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">4</span>], <span class="num">0</span>   <span class="cm">; i = 0</span>
+    <span class="kw">jmp</span>    <span class="lbl">.cond</span>
+<span class="lbl">.body:</span>
+    <span class="cm">; ... corpo del loop ...</span>
+    <span class="kw">add</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">4</span>], <span class="num">1</span>   <span class="cm">; i++</span>
+<span class="lbl">.cond:</span>
+    <span class="kw">cmp</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">4</span>], <span class="num">10</span>  <span class="cm">; i < 10?</span>
+    <span class="kw">jl</span>     <span class="lbl">.body</span>
+
+<span class="cm">; ===== WHILE LOOP =====</span>
+<span class="cm">; while (cond) { body }</span>
+<span class="lbl">.while_top:</span>
+    <span class="cm">; ... check condizione ...</span>
+    <span class="kw">jcc</span>    <span class="lbl">.while_end</span>         <span class="cm">; se falsa, esci</span>
+    <span class="cm">; ... corpo ...</span>
+    <span class="kw">jmp</span>    <span class="lbl">.while_top</span>
+<span class="lbl">.while_end:</span></pre>
+    </div>
+
+    <h3>🔄 Switch/Case — Jump Table</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Pattern Assembly tipico</span></div>
+        <pre><span class="cm">; switch (val) { case 0: ... case 1: ... case 2: ... }</span>
+<span class="kw">cmp</span>    <span class="reg">eax</span>, <span class="num">2</span>                <span class="cm">; val > 2 → default</span>
+<span class="kw">ja</span>     <span class="lbl">.default</span>
+<span class="kw">lea</span>    <span class="reg">rcx</span>, [<span class="reg">rip</span>+<span class="addr">jmptable</span>]  <span class="cm">; indirizzo della jump table</span>
+<span class="kw">movsxd</span> <span class="reg">rax</span>, <span class="kw">dword</span> [<span class="reg">rcx</span>+<span class="reg">rax</span>*<span class="num">4</span>] <span class="cm">; offset dal table</span>
+<span class="kw">add</span>    <span class="reg">rax</span>, <span class="reg">rcx</span>
+<span class="kw">jmp</span>    <span class="reg">rax</span>                    <span class="cm">; salto indiretto al case</span>
+
+<span class="cm">; In Ghidra appare come "switchD" o mostra una tabella</span>
+<span class="cm">; XREF ai singoli case ti mostra i target</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 7 ==================== -->
+<section id="s7" class="section">
+    <h2 class="section-title">📚 7. Stack & Calling Convention</h2>
+
+    <h3>📐 Layout dello Stack</h3>
+    <p>Lo stack cresce verso il basso (indirizzi decrescenti). ESP/RSP punta alla cima.</p>
+
+    <div class="visual-box">
+<pre style="color:var(--text-secondary);">
+  Indirizzi ALTI (es. 0x7FFF...)
+  ┌─────────────────────────────┐
+  │   ... stack del chiamante   │
+  ├─────────────────────────────┤
+  │    Return Address (RIP)     │  ← pushed da CALL
+  ├─────────────────────────────┤
+  │    Saved RBP (old frame)    │  ← pushed dal prologo: push rbp
+  ├─────────────────────────────┤ <span style="color:var(--accent-green)">← RBP punta qui</span>
+  │    Variabile locale 1       │  [RBP - 0x04]
+  │    Variabile locale 2       │  [RBP - 0x08]
+  │    Buffer locale [32]       │  [RBP - 0x28]
+  │    ...                      │
+  ├─────────────────────────────┤ <span style="color:var(--accent-red)">← RSP punta qui (cima)</span>
+  │    (spazio non allocato)    │
+  └─────────────────────────────┘
+  Indirizzi BASSI (es. 0x7FFE...)
+</pre>
+    </div>
+
+    <h3>📞 Calling Conventions</h3>
+
+    <div class="dual-panel">
+        <div>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Linux x64 — System V ABI</span><span class="badge badge-lin">Linux</span></div>
+                <pre><span class="cm">; Argomenti interi (in ordine):</span>
+<span class="cm">;   1° → RDI</span>
+<span class="cm">;   2° → RSI</span>
+<span class="cm">;   3° → RDX</span>
+<span class="cm">;   4° → RCX</span>
+<span class="cm">;   5° → R8</span>
+<span class="cm">;   6° → R9</span>
+<span class="cm">;   7°+ → stack</span>
+<span class="cm">; Ritorno: RAX (e RDX per 128-bit)</span>
+<span class="cm">; Float: XMM0-XMM7</span>
+
+<span class="cm">; Esempio: printf("Hello %s\n", name)</span>
+<span class="kw">lea</span>    <span class="reg">rdi</span>, [<span class="reg">rip</span>+<span class="addr">fmt_str</span>]   <span class="cm">; 1° arg: format</span>
+<span class="kw">lea</span>    <span class="reg">rsi</span>, [<span class="reg">rbp</span>-<span class="num">0x20</span>]      <span class="cm">; 2° arg: name</span>
+<span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">eax</span>               <span class="cm">; AL=0 (no float args)</span>
+<span class="kw">call</span>   <span class="fn">printf</span></pre>
+            </div>
+        </div>
+        <div>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Windows x64 — Microsoft ABI</span><span class="badge badge-win">Windows</span></div>
+                <pre><span class="cm">; Argomenti interi (in ordine):</span>
+<span class="cm">;   1° → RCX</span>
+<span class="cm">;   2° → RDX</span>
+<span class="cm">;   3° → R8</span>
+<span class="cm">;   4° → R9</span>
+<span class="cm">;   5°+ → stack</span>
+<span class="cm">; Ritorno: RAX</span>
+<span class="cm">; Shadow space: 32 byte (4×8)</span>
+<span class="cm">;   riservati sullo stack SEMPRE</span>
+
+<span class="cm">; Esempio: printf("Hello %s\n", name)</span>
+<span class="kw">lea</span>    <span class="reg">rcx</span>, [<span class="reg">rip</span>+<span class="addr">fmt_str</span>]   <span class="cm">; 1° arg: format</span>
+<span class="kw">lea</span>    <span class="reg">rdx</span>, [<span class="reg">rbp</span>-<span class="num">0x20</span>]      <span class="cm">; 2° arg: name</span>
+<span class="kw">sub</span>    <span class="reg">rsp</span>, <span class="num">32</span>               <span class="cm">; shadow space!</span>
+<span class="kw">call</span>   <span class="fn">printf</span>
+<span class="kw">add</span>    <span class="reg">rsp</span>, <span class="num">32</span></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">x86 (32-bit) — cdecl</span><span class="badge badge-x86">x86</span></div>
+        <pre><span class="cm">; TUTTI gli argomenti sullo stack, pushati da destra a sinistra</span>
+<span class="cm">; Caller pulisce lo stack</span>
+
+<span class="cm">; Esempio: printf("Hello %s\n", name)</span>
+<span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">ebp</span>-<span class="num">0x20</span>]      <span class="cm">; name</span>
+<span class="kw">push</span>   <span class="reg">eax</span>                    <span class="cm">; 2° arg (push per ultimo = 1° in C)</span>
+<span class="kw">push</span>   <span class="addr">0x804a010</span>              <span class="cm">; 1° arg: format string address</span>
+<span class="kw">call</span>   <span class="fn">printf</span>
+<span class="kw">add</span>    <span class="reg">esp</span>, <span class="num">8</span>                <span class="cm">; pulisci 2 args × 4 byte = 8</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 8 ==================== -->
+<section id="s8" class="section">
+    <h2 class="section-title">🔧 8. Funzioni — Prologue & Epilogue</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Pattern Standard</span><span class="badge badge-both">x86/x64</span></div>
+        <pre><span class="cm">; ===== PROLOGO (inizio funzione) =====</span>
+<span class="fn">my_function</span>:
+    <span class="kw">push</span>   <span class="reg">rbp</span>                 <span class="cm">; salva il vecchio frame pointer</span>
+    <span class="kw">mov</span>    <span class="reg">rbp</span>, <span class="reg">rsp</span>              <span class="cm">; nuovo frame pointer = stack pointer</span>
+    <span class="kw">sub</span>    <span class="reg">rsp</span>, <span class="num">0x40</span>             <span class="cm">; alloca 64 byte per variabili locali</span>
+
+    <span class="cm">; Le variabili locali sono a [RBP - offset]</span>
+    <span class="cm">; Gli argomenti (x86) sono a [RBP + offset]</span>
+    <span class="cm">;</span>
+    <span class="cm">; [RBP + 0x10]  →  3° argomento (x86 cdecl)</span>
+    <span class="cm">; [RBP + 0x0C]  →  2° argomento</span>
+    <span class="cm">; [RBP + 0x08]  →  1° argomento</span>
+    <span class="cm">; [RBP + 0x00]  →  saved RBP</span>
+    <span class="cm">; [RBP - 0x04]  →  prima variabile locale (int)</span>
+    <span class="cm">; [RBP - 0x24]  →  buffer locale (32 byte)</span>
+
+    <span class="cm">; ... corpo della funzione ...</span>
+
+<span class="cm">; ===== EPILOGO (fine funzione) =====</span>
+    <span class="kw">mov</span>    <span class="reg">rsp</span>, <span class="reg">rbp</span>              <span class="cm">; ripristina stack pointer</span>
+    <span class="kw">pop</span>    <span class="reg">rbp</span>                 <span class="cm">; ripristina vecchio frame pointer</span>
+    <span class="kw">ret</span>                        <span class="cm">; POP RIP e ritorna</span>
+
+<span class="cm">; Alternativa compatta:</span>
+    <span class="kw">leave</span>                      <span class="cm">; = mov rsp, rbp + pop rbp</span>
+    <span class="kw">ret</span>
+
+<span class="cm">; ===== FUNZIONE SENZA FRAME POINTER (ottimizzata) =====</span>
+<span class="cm">; Con -fomit-frame-pointer (GCC default -O1+)</span>
+<span class="fn">optimized_func</span>:
+    <span class="kw">sub</span>    <span class="reg">rsp</span>, <span class="num">0x38</span>             <span class="cm">; alloca direttamente</span>
+    <span class="cm">; variabili locali a [RSP + offset] invece di [RBP - offset]</span>
+    <span class="cm">; ... corpo ...</span>
+    <span class="kw">add</span>    <span class="reg">rsp</span>, <span class="num">0x38</span>
+    <span class="kw">ret</span></pre>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case: Funzione senza prologo standard</div>
+        <p>Con ottimizzazioni alte (<span class="il">-O2, -O3</span>), il compilatore può:</p>
+        <ul>
+            <li>Eliminare il frame pointer (non c'è <span class="il">push rbp</span>)</li>
+            <li>Usare <span class="il">[RSP+offset]</span> per tutto (cambia ad ogni PUSH/CALL!)</li>
+            <li>Inline piccole funzioni (scompaiono dal binario)</li>
+            <li>Usare tail-call optimization (JMP al posto di CALL+RET)</li>
+        </ul>
+        <p>Ghidra generalmente gestisce bene queste ottimizzazioni, ma può sbagliare i tipi delle variabili.</p>
+    </div>
+
+    <h3>🛡️ Stack Canary (Stack Protector)</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Pattern nel disassembly</span></div>
+        <pre><span class="cm">; All'INIZIO della funzione (dopo il prologo):</span>
+<span class="kw">mov</span>    <span class="reg">rax</span>, <span class="kw">qword</span> fs:[<span class="num">0x28</span>]  <span class="cm">; Leggi il canary dal TLS</span>
+<span class="kw">mov</span>    [<span class="reg">rbp</span>-<span class="num">0x8</span>], <span class="reg">rax</span>         <span class="cm">; Salvalo sullo stack (vicino a RBP)</span>
+
+<span class="cm">; ... corpo della funzione ...</span>
+
+<span class="cm">; Alla FINE, PRIMA di ret:</span>
+<span class="kw">mov</span>    <span class="reg">rax</span>, [<span class="reg">rbp</span>-<span class="num">0x8</span>]         <span class="cm">; Rileggi il canary dallo stack</span>
+<span class="kw">xor</span>    <span class="reg">rax</span>, <span class="kw">qword</span> fs:[<span class="num">0x28</span>]  <span class="cm">; Confronta con l'originale</span>
+<span class="kw">je</span>     <span class="lbl">.ok</span>
+<span class="kw">call</span>   <span class="fn">__stack_chk_fail</span>      <span class="cm">; Stack smashing detected!</span>
+<span class="lbl">.ok:</span>
+<span class="kw">leave</span>
+<span class="kw">ret</span>
+
+<span class="cm">; Se vedi fs:[0x28] → il binario ha Stack Canary</span>
+<span class="cm">; Su Windows: gs:[0x14] (32-bit) o __security_cookie</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 9 ==================== -->
+<section id="s9" class="section">
+    <h2 class="section-title">🗂️ 9. Indirizzamento & Memoria</h2>
+
+    <h3>📐 Modi di indirizzamento x86/x64</h3>
+    <table>
+        <tr><th>Sintassi Intel</th><th>Formula</th><th>Uso tipico</th></tr>
+        <tr><td><span class="il">[reg]</span></td><td>*reg</td><td>Pointer dereference</td></tr>
+        <tr><td><span class="il">[reg + disp]</span></td><td>*(reg + disp)</td><td>Struct member, variabile locale</td></tr>
+        <tr><td><span class="il">[reg + idx*scale]</span></td><td>*(reg + idx*scale)</td><td>Array access: arr[i]</td></tr>
+        <tr><td><span class="il">[reg + idx*scale + disp]</span></td><td>*(reg + idx*scale + disp)</td><td>Struct array: arr[i].field</td></tr>
+        <tr><td><span class="il">[RIP + disp]</span></td><td>indirizzo relativo</td><td>Dati globali in PIE (x64)</td></tr>
+    </table>
+    <p><strong>Scale</strong> può essere solo 1, 2, 4, o 8.</p>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Esempi concreti</span></div>
+        <pre><span class="cm">; ===== Accesso a variabile locale =====</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rbp</span>-<span class="num">0x14</span>]        <span class="cm">; int local_var = *(rbp - 0x14)</span>
+
+<span class="cm">; ===== Accesso ad array con indice =====</span>
+<span class="cm">; char buf[64] a [rbp-0x50], indice i in ECX</span>
+<span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="kw">byte</span> [<span class="reg">rbp</span>+<span class="reg">rcx</span>-<span class="num">0x50</span>] <span class="cm">; eax = buf[i]</span>
+
+<span class="cm">; ===== Array di int con indice =====</span>
+<span class="cm">; int arr[10] a [rbp-0x30], indice in EAX</span>
+<span class="kw">mov</span>    <span class="reg">ecx</span>, [<span class="reg">rbp</span>+<span class="reg">rax</span>*<span class="num">4</span>-<span class="num">0x30</span>]  <span class="cm">; ecx = arr[eax] (int = 4 byte)</span>
+
+<span class="cm">; ===== Puntatore globale (x64 PIE) =====</span>
+<span class="kw">lea</span>    <span class="reg">rax</span>, [<span class="reg">rip</span>+<span class="num">0x2b3f</span>]      <span class="cm">; rax = &global_var (RIP-relative)</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rax</span>]              <span class="cm">; eax = global_var</span>
+
+<span class="cm">; ===== Struct member =====</span>
+<span class="cm">; struct { int x; int y; char name[32]; } *ptr in RDI</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rdi</span>]              <span class="cm">; ptr->x (offset 0)</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rdi</span>+<span class="num">4</span>]            <span class="cm">; ptr->y (offset 4)</span>
+<span class="kw">lea</span>    <span class="reg">rax</span>, [<span class="reg">rdi</span>+<span class="num">8</span>]            <span class="cm">; &ptr->name (offset 8)</span></pre>
+    </div>
+
+    <h3>📊 String Operations</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">String instructions (REP prefix)</span></div>
+        <pre><span class="cm">; ===== STOSB/STOSD — Riempi memoria (memset) =====</span>
+<span class="kw">lea</span>    <span class="reg">rdi</span>, [<span class="reg">rbp</span>-<span class="num">0x40</span>]        <span class="cm">; destinazione</span>
+<span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">eax</span>                <span class="cm">; valore (0)</span>
+<span class="kw">mov</span>    <span class="reg">ecx</span>, <span class="num">16</span>                 <span class="cm">; count (DWORD)</span>
+<span class="kw">rep</span> <span class="kw">stosd</span>                      <span class="cm">; memset(rdi, 0, 64) — 16 × 4 byte</span>
+
+<span class="cm">; ===== MOVSB — Copia memoria (memcpy) =====</span>
+<span class="kw">lea</span>    <span class="reg">rsi</span>, [<span class="addr">src</span>]              <span class="cm">; sorgente</span>
+<span class="kw">lea</span>    <span class="reg">rdi</span>, [<span class="addr">dst</span>]              <span class="cm">; destinazione</span>
+<span class="kw">mov</span>    <span class="reg">ecx</span>, <span class="num">32</span>                 <span class="cm">; byte count</span>
+<span class="kw">rep</span> <span class="kw">movsb</span>                      <span class="cm">; memcpy(dst, src, 32)</span>
+
+<span class="cm">; ===== CMPSB — Confronta memoria (memcmp) =====</span>
+<span class="kw">lea</span>    <span class="reg">rsi</span>, [<span class="addr">str1</span>]
+<span class="kw">lea</span>    <span class="reg">rdi</span>, [<span class="addr">str2</span>]
+<span class="kw">mov</span>    <span class="reg">ecx</span>, <span class="num">32</span>
+<span class="kw">repe</span> <span class="kw">cmpsb</span>                     <span class="cm">; confronta byte per byte</span>
+<span class="cm">; Dopo: ZF=1 se uguali, ECX = byte rimanenti</span>
+
+<span class="cm">; ===== SCASB — Cerca byte (strchr / strlen) =====</span>
+<span class="kw">lea</span>    <span class="reg">rdi</span>, [<span class="addr">string</span>]
+<span class="kw">xor</span>    <span class="reg">al</span>, <span class="reg">al</span>                  <span class="cm">; cerca 0x00 (null terminator)</span>
+<span class="kw">mov</span>    <span class="reg">ecx</span>, <span class="num">0xFFFFFFFF</span>
+<span class="kw">repne</span> <span class="kw">scasb</span>                    <span class="cm">; cerca AL in [RDI++]</span>
+<span class="kw">not</span>    <span class="reg">ecx</span>
+<span class="kw">dec</span>    <span class="reg">ecx</span>                     <span class="cm">; ECX = strlen(string)</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 10 ==================== -->
+<section id="s10" class="section">
+    <h2 class="section-title">🎯 10. Pattern CTF in Assembly</h2>
+
+    <h3>Pattern A: XOR Loop <span class="diff-easy">Facile</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Assembly tipico di un XOR encoding</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Disassembly reale</span></div>
+            <pre><span class="cm">; for (i = 0; i < len; i++) { if (input[i] ^ key != expected[i]) fail; }</span>
+
+<span class="fn">check</span>:
+    <span class="kw">xor</span>    <span class="reg">ecx</span>, <span class="reg">ecx</span>               <span class="cm">; i = 0</span>
+    <span class="kw">lea</span>    <span class="reg">rsi</span>, [<span class="reg">rip</span>+<span class="addr">0x2010</span>]     <span class="cm">; expected[] array</span>
+    <span class="kw">jmp</span>    <span class="lbl">.check_cond</span>
+
+<span class="lbl">.loop_body:</span>
+    <span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="kw">byte</span> [<span class="reg">rdi</span>+<span class="reg">rcx</span>]   <span class="cm">; AL = input[i]  (RDI = 1° arg)</span>
+    <span class="kw">xor</span>    <span class="reg">al</span>, <span class="num">0x37</span>               <span class="cm">; AL ^= 0x37 (KEY!)</span>
+    <span class="kw">cmp</span>    <span class="reg">al</span>, [<span class="reg">rsi</span>+<span class="reg">rcx</span>]          <span class="cm">; confronta con expected[i]</span>
+    <span class="kw">jne</span>    <span class="lbl">.fail</span>                  <span class="cm">; se diversi → wrong</span>
+    <span class="kw">inc</span>    <span class="reg">ecx</span>                    <span class="cm">; i++</span>
+
+<span class="lbl">.check_cond:</span>
+    <span class="kw">cmp</span>    <span class="reg">ecx</span>, <span class="num">0x18</span>              <span class="cm">; i < 24 (lunghezza flag)</span>
+    <span class="kw">jl</span>     <span class="lbl">.loop_body</span>
+
+    <span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">1</span>                 <span class="cm">; return 1 (success)</span>
+    <span class="kw">ret</span>
+
+<span class="lbl">.fail:</span>
+    <span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">eax</span>               <span class="cm">; return 0 (fail)</span>
+    <span class="kw">ret</span></pre>
+        </div>
+        <p><strong>Come risolverlo:</strong> Leggi l'array expected dal binario (a RIP+0x2010), XOR ogni byte con 0x37.</p>
+    </div>
+
+    <h3>Pattern B: Confronto char-by-char con constanti <span class="diff-easy">Facile</span></h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Disassembly</span></div>
+        <pre><span class="cm">; if (input[0]=='f' && input[1]=='l' && input[2]=='a' ...)</span>
+<span class="kw">cmp</span>    <span class="kw">byte</span> [<span class="reg">rdi</span>], <span class="num">0x66</span>        <span class="cm">; 'f'</span>
+<span class="kw">jne</span>    <span class="lbl">.fail</span>
+<span class="kw">cmp</span>    <span class="kw">byte</span> [<span class="reg">rdi</span>+<span class="num">1</span>], <span class="num">0x6c</span>     <span class="cm">; 'l'</span>
+<span class="kw">jne</span>    <span class="lbl">.fail</span>
+<span class="kw">cmp</span>    <span class="kw">byte</span> [<span class="reg">rdi</span>+<span class="num">2</span>], <span class="num">0x61</span>     <span class="cm">; 'a'</span>
+<span class="kw">jne</span>    <span class="lbl">.fail</span>
+<span class="kw">cmp</span>    <span class="kw">byte</span> [<span class="reg">rdi</span>+<span class="num">3</span>], <span class="num">0x67</span>     <span class="cm">; 'g'</span>
+<span class="kw">jne</span>    <span class="lbl">.fail</span>
+<span class="cm">; ... e così via</span>
+
+<span class="cm">; SOLUZIONE: leggi gli immediati dei CMP → 0x66,0x6c,0x61,0x67 = "flag"</span></pre>
+    </div>
+
+    <h3>Pattern C: Stack String <span class="diff-medium">Medio</span></h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Disassembly</span></div>
+        <pre><span class="cm">; Stringa costruita sullo stack (invisibile a `strings`)</span>
+<span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x30</span>], <span class="num">0x67616c66</span>  <span class="cm">; "flag" (little-endian!)</span>
+<span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x2c</span>], <span class="num">0x3474737b</span>  <span class="cm">; "{st4"</span>
+<span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x28</span>], <span class="num">0x735f6b63</span>  <span class="cm">; "ck_s"</span>
+<span class="kw">mov</span>    <span class="kw">word</span>  [<span class="reg">rbp</span>-<span class="num">0x24</span>], <span class="num">0x7274</span>      <span class="cm">; "tr"</span>
+<span class="kw">mov</span>    <span class="kw">byte</span>  [<span class="reg">rbp</span>-<span class="num">0x22</span>], <span class="num">0x7d</span>       <span class="cm">; "}"</span>
+<span class="kw">mov</span>    <span class="kw">byte</span>  [<span class="reg">rbp</span>-<span class="num">0x21</span>], <span class="num">0x00</span>       <span class="cm">; null terminator</span></pre>
+    </div>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Python — Decodifica</span><span class="badge badge-py">Python</span></div>
+        <pre><span class="kw">import</span> struct
+<span class="var">parts</span> = [
+    struct.<span class="fn">pack</span>(<span class="str">"&lt;I"</span>, <span class="num">0x67616c66</span>),  <span class="cm"># "flag"</span>
+    struct.<span class="fn">pack</span>(<span class="str">"&lt;I"</span>, <span class="num">0x3474737b</span>),  <span class="cm"># "{st4"</span>
+    struct.<span class="fn">pack</span>(<span class="str">"&lt;I"</span>, <span class="num">0x735f6b63</span>),  <span class="cm"># "ck_s"</span>
+    struct.<span class="fn">pack</span>(<span class="str">"&lt;H"</span>, <span class="num">0x7274</span>),      <span class="cm"># "tr"</span>
+    struct.<span class="fn">pack</span>(<span class="str">"&lt;B"</span>, <span class="num">0x7d</span>),        <span class="cm"># "}"</span>
+]
+<span class="fn">print</span>(<span class="str">b""</span>.<span class="fn">join</span>(<span class="var">parts</span>).<span class="fn">decode</span>())
+<span class="cm"># flag{st4ck_str}</span></pre>
+    </div>
+
+    <h3>Pattern D: Custom Transform con ADD/SUB/ROL <span class="diff-medium">Medio</span></h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Disassembly</span></div>
+        <pre><span class="lbl">.loop:</span>
+    <span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="kw">byte</span> [<span class="reg">rdi</span>+<span class="reg">rcx</span>]   <span class="cm">; c = input[i]</span>
+    <span class="kw">add</span>    <span class="reg">al</span>, <span class="reg">cl</span>                <span class="cm">; c += i</span>
+    <span class="kw">rol</span>    <span class="reg">al</span>, <span class="num">3</span>                 <span class="cm">; c = ROL(c, 3)</span>
+    <span class="kw">xor</span>    <span class="reg">al</span>, <span class="num">0xAA</span>              <span class="cm">; c ^= 0xAA</span>
+    <span class="kw">cmp</span>    <span class="reg">al</span>, [<span class="reg">rsi</span>+<span class="reg">rcx</span>]          <span class="cm">; c == expected[i]?</span>
+    <span class="kw">jne</span>    <span class="lbl">.fail</span>
+    <span class="kw">inc</span>    <span class="reg">ecx</span>
+    <span class="kw">cmp</span>    <span class="reg">ecx</span>, <span class="num">0x14</span>
+    <span class="kw">jl</span>     <span class="lbl">.loop</span></pre>
+    </div>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Python — Inverti la trasformazione</span><span class="badge badge-py">Python</span></div>
+        <pre><span class="kw">def</span> <span class="fn">ror8</span>(<span class="var">val</span>, <span class="var">n</span>):
+    <span class="kw">return</span> ((<span class="var">val</span> >> <span class="var">n</span>) | (<span class="var">val</span> << (<span class="num">8</span> - <span class="var">n</span>))) & <span class="num">0xFF</span>
+
+<span class="var">expected</span> = [ <span class="cm">... byte dall'array expected ...</span> ]
+
+<span class="var">flag</span> = <span class="str">""</span>
+<span class="kw">for</span> i, e <span class="kw">in</span> <span class="fn">enumerate</span>(<span class="var">expected</span>):
+    <span class="var">c</span> = e ^ <span class="num">0xAA</span>             <span class="cm"># inverti XOR</span>
+    <span class="var">c</span> = <span class="fn">ror8</span>(<span class="var">c</span>, <span class="num">3</span>)           <span class="cm"># inverti ROL con ROR</span>
+    <span class="var">c</span> = (<span class="var">c</span> - i) & <span class="num">0xFF</span>       <span class="cm"># inverti ADD</span>
+    <span class="var">flag</span> += <span class="fn">chr</span>(<span class="var">c</span>)
+<span class="fn">print</span>(<span class="var">flag</span>)</pre>
+    </div>
+
+    <h3>Pattern E: Checksum / Hash custom <span class="diff-hard">Difficile</span></h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Disassembly</span></div>
+        <pre><span class="cm">; hash = 0; for each char: hash = hash * 31 + c</span>
+<span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">eax</span>               <span class="cm">; hash = 0</span>
+<span class="kw">xor</span>    <span class="reg">ecx</span>, <span class="reg">ecx</span>               <span class="cm">; i = 0</span>
+<span class="lbl">.hash_loop:</span>
+    <span class="kw">movzx</span>  <span class="reg">edx</span>, <span class="kw">byte</span> [<span class="reg">rdi</span>+<span class="reg">rcx</span>]   <span class="cm">; c = input[i]</span>
+    <span class="kw">test</span>   <span class="reg">dl</span>, <span class="reg">dl</span>
+    <span class="kw">jz</span>     <span class="lbl">.hash_done</span>
+    <span class="kw">imul</span>   <span class="reg">eax</span>, <span class="reg">eax</span>, <span class="num">31</span>          <span class="cm">; hash *= 31</span>
+    <span class="kw">add</span>    <span class="reg">eax</span>, <span class="reg">edx</span>              <span class="cm">; hash += c</span>
+    <span class="kw">inc</span>    <span class="reg">ecx</span>
+    <span class="kw">jmp</span>    <span class="lbl">.hash_loop</span>
+<span class="lbl">.hash_done:</span>
+    <span class="kw">cmp</span>    <span class="reg">eax</span>, <span class="num">0xDEADBEEF</span>       <span class="cm">; hash == target?</span>
+    <span class="kw">je</span>     <span class="lbl">.success</span>
+
+<span class="cm">; Non invertibile! Usa brute force o z3.</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 11 ==================== -->
+<section id="s11" class="section">
+    <h2 class="section-title">⚡ 11. Edge Cases & Trappole in Assembly</h2>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 1: Endianness negli immediati</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Esempio</span></div>
+            <pre><span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x10</span>], <span class="num">0x44434241</span>
+
+<span class="cm">; In memoria (little-endian):</span>
+<span class="cm">; Indirizzo:  [rbp-0x10] [rbp-0x0f] [rbp-0x0e] [rbp-0x0d]</span>
+<span class="cm">; Valore:        0x41       0x42       0x43       0x44</span>
+<span class="cm">; ASCII:          'A'        'B'        'C'        'D'</span>
+<span class="cm">;              ↑ BYTE MENO significativo viene PRIMA in memoria</span>
+
+<span class="cm">; Quindi 0x44434241 in memoria si legge come "ABCD", NON "DCBA"!</span></pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 2: MOVZX vs MOVSX — il segno cambia tutto</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Esempio</span></div>
+            <pre><span class="kw">mov</span>    <span class="reg">al</span>, <span class="num">0xFF</span>               <span class="cm">; AL = 0xFF = 255 unsigned = -1 signed</span>
+
+<span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="reg">al</span>                <span class="cm">; EAX = 0x000000FF = 255</span>
+<span class="kw">movsx</span>  <span class="reg">eax</span>, <span class="reg">al</span>                <span class="cm">; EAX = 0xFFFFFFFF = -1 = 4294967295</span>
+
+<span class="cm">; Questo influenza i confronti successivi!</span>
+<span class="cm">; Se il codice usa MOVSX e tu assumi unsigned, sbagli la flag.</span></pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 3: TEST AL, AL dopo funzione</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Pattern ingannevole</span></div>
+            <pre><span class="kw">call</span>   <span class="fn">strcmp</span>
+<span class="kw">test</span>   <span class="reg">eax</span>, <span class="reg">eax</span>
+<span class="kw">jne</span>    <span class="lbl">.wrong</span>
+
+<span class="cm">; ATTENZIONE: strcmp ritorna 0 se UGUALI!</span>
+<span class="cm">; test eax, eax → ZF=1 se eax==0 → JNE NON salta → va a "correct"</span>
+<span class="cm">; Quindi: JNE .wrong = "se NON uguali, vai a wrong"</span>
+<span class="cm">; Equivalente C: if (strcmp(a,b) != 0) goto wrong;</span>
+
+<span class="cm">; Per patchare: cambia JNE (0x75) in JE (0x74)</span>
+<span class="cm">; oppure NOP l'intero JNE</span></pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 4: INC/DEC non modifica CF</div>
+        <p><span class="il">INC</span> e <span class="il">DEC</span> modificano ZF, SF, OF ma <strong>NON</strong> il Carry Flag (CF). Se il codice usa <span class="il">JC/JNC</span> dopo un <span class="il">INC</span>, il CF si riferisce all'istruzione PRECEDENTE!</p>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 5: IMUL a 1 operando — il risultato è in DUE registri</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Esempio</span></div>
+            <pre><span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">0x12345678</span>
+<span class="kw">imul</span>   <span class="reg">ecx</span>                    <span class="cm">; EDX:EAX = EAX × ECX</span>
+<span class="cm">; Il risultato è 64-bit! EDX ha la parte alta.</span>
+<span class="cm">; Se non consideri EDX, perdi metà del risultato.</span>
+
+<span class="cm">; Ma con 2 operandi:</span>
+<span class="kw">imul</span>   <span class="reg">eax</span>, <span class="reg">ecx</span>               <span class="cm">; EAX = EAX × ECX (troncato a 32 bit)</span>
+<span class="cm">; EDX NON viene modificato!</span></pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 6: NOP sled / Junk code / Opaque predicates</div>
+        <p>Nelle CTF avanzate, il codice può contenere:</p>
+        <ul>
+            <li><strong>Junk instructions</strong> — istruzioni che non fanno nulla di utile (es. <span class="il">XCHG EAX, EAX</span>, <span class="il">LEA EAX, [EAX]</span>)</li>
+            <li><strong>Opaque predicates</strong> — confronti il cui risultato è sempre lo stesso (es. <span class="il">x*(x-1) % 2 == 0</span> è sempre vero)</li>
+            <li><strong>Dead code</strong> — codice irraggiungibile inserito per confondere il disassemblatore</li>
+        </ul>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 7: RIP-relative addressing in x64 PIE</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Esempio</span></div>
+            <pre><span class="cm">; In un binario PIE (Position Independent), i dati globali</span>
+<span class="cm">; sono sempre riferiti relativi a RIP:</span>
+
+<span class="addr">0x1234</span>:  <span class="kw">lea</span>  <span class="reg">rdi</span>, [<span class="reg">rip</span>+<span class="num">0x2dcb</span>]   <span class="cm">; RDI = 0x1234 + 7 + 0x2dcb = 0x4006</span>
+<span class="cm">;                                   ; (7 = lunghezza dell'istruzione LEA)</span>
+
+<span class="cm">; L'indirizzo effettivo dipende da dove è caricato il binario!</span>
+<span class="cm">; In Ghidra/IDA il calcolo è fatto automaticamente.</span>
+<span class="cm">; In GDB con PIE, gli indirizzi saranno tipo 0x555555554006.</span></pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 8: Self-modifying code con INT3</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Trucco anti-debug</span></div>
+            <pre><span class="cm">; Il codice contiene 0xCC (INT3 = breakpoint)</span>
+<span class="cm">; Se eseguito normalmente: genera SIGTRAP</span>
+<span class="cm">; Il signal handler modifica il byte 0xCC con l'istruzione reale</span>
+<span class="cm">; e continua l'esecuzione.</span>
+<span class="cm">;</span>
+<span class="cm">; Se eseguito in GDB: GDB cattura INT3 come breakpoint</span>
+<span class="cm">; e il signal handler NON viene chiamato → crash/divergenza!</span>
+<span class="cm">;</span>
+<span class="cm">; Bypass: handle SIGTRAP nostop pass</span>
+<span class="prompt">gef></span> handle SIGTRAP nostop noprint pass</pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Trappola 9: CPUID / RDTSC per timing anti-debug</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Assembly</span></div>
+            <pre><span class="kw">rdtsc</span>                          <span class="cm">; EDX:EAX = timestamp counter</span>
+<span class="kw">mov</span>    <span class="reg">ebx</span>, <span class="reg">eax</span>               <span class="cm">; salva timestamp</span>
+<span class="cm">; ... codice da proteggere ...</span>
+<span class="kw">rdtsc</span>                          <span class="cm">; secondo timestamp</span>
+<span class="kw">sub</span>    <span class="reg">eax</span>, <span class="reg">ebx</span>               <span class="cm">; delta = t2 - t1</span>
+<span class="kw">cmp</span>    <span class="reg">eax</span>, <span class="num">0x100000</span>          <span class="cm">; troppo lento? → debugger!</span>
+<span class="kw">ja</span>     <span class="lbl">.detected</span>
+
+<span class="cm">; Bypass: NOP il CMP+JA, oppure in GDB patch il delta</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 12 ==================== -->
+<section id="s12" class="section">
+    <h2 class="section-title">🔬 12. Leggere Disassembly Reale — Guida Passo-Passo</h2>
+
+    <p>Ecco un esempio completo di come analizzare una funzione disassemblata.</p>
+
+    <div class="example-scenario">
+        <h4>📋 Funzione misteriosa da CTF</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Disassembly (objdump -d -M intel)</span></div>
+            <pre><span class="addr">0000000000401146</span> &lt;<span class="fn">verify</span>&gt;:
+  <span class="addr">401146</span>:  <span class="kw">push</span>   <span class="reg">rbp</span>
+  <span class="addr">401147</span>:  <span class="kw">mov</span>    <span class="reg">rbp</span>,<span class="reg">rsp</span>
+  <span class="addr">40114a</span>:  <span class="kw">mov</span>    [<span class="reg">rbp</span>-<span class="num">0x18</span>],<span class="reg">rdi</span>          <span class="cm">; salva 1° arg (input str)</span>
+  <span class="addr">40114e</span>:  <span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x4</span>],<span class="num">0x0</span>    <span class="cm">; int i = 0</span>
+  <span class="addr">401155</span>:  <span class="kw">jmp</span>    <span class="addr">401180</span>                  <span class="cm">; jump a condizione loop</span>
+  <span class="addr">401157</span>:  <span class="kw">mov</span>    <span class="reg">eax</span>,[<span class="reg">rbp</span>-<span class="num">0x4</span>]           <span class="cm">; eax = i</span>
+  <span class="addr">40115a</span>:  <span class="kw">movsxd</span> <span class="reg">rdx</span>,<span class="reg">eax</span>               <span class="cm">; rdx = i (sign extended)</span>
+  <span class="addr">40115d</span>:  <span class="kw">mov</span>    <span class="reg">rax</span>,[<span class="reg">rbp</span>-<span class="num">0x18</span>]         <span class="cm">; rax = input ptr</span>
+  <span class="addr">401161</span>:  <span class="kw">add</span>    <span class="reg">rax</span>,<span class="reg">rdx</span>                <span class="cm">; rax = &input[i]</span>
+  <span class="addr">401164</span>:  <span class="kw">movzx</span>  <span class="reg">eax</span>,<span class="kw">byte</span> [<span class="reg">rax</span>]        <span class="cm">; eax = input[i]</span>
+  <span class="addr">401167</span>:  <span class="kw">mov</span>    <span class="reg">ecx</span>,[<span class="reg">rbp</span>-<span class="num">0x4</span>]           <span class="cm">; ecx = i</span>
+  <span class="addr">40116a</span>:  <span class="kw">xor</span>    <span class="reg">eax</span>,<span class="reg">ecx</span>                <span class="cm">; eax = input[i] ^ i</span>
+  <span class="addr">40116c</span>:  <span class="kw">mov</span>    <span class="reg">edx</span>,<span class="reg">eax</span>                <span class="cm">; edx = input[i] ^ i</span>
+  <span class="addr">40116e</span>:  <span class="kw">mov</span>    <span class="reg">eax</span>,[<span class="reg">rbp</span>-<span class="num">0x4</span>]           <span class="cm">; eax = i</span>
+  <span class="addr">401171</span>:  <span class="kw">cdqe</span>                            <span class="cm">; rax = sign_extend(eax)</span>
+  <span class="addr">401173</span>:  <span class="kw">lea</span>    <span class="reg">rcx</span>,[<span class="reg">rip</span>+<span class="num">0x2ea6</span>]       <span class="cm">; rcx = &expected (0x404020)</span>
+  <span class="addr">40117a</span>:  <span class="kw">movzx</span>  <span class="reg">eax</span>,<span class="kw">byte</span> [<span class="reg">rcx</span>+<span class="reg">rax</span>]   <span class="cm">; eax = expected[i]</span>
+  <span class="addr">40117e</span>:  <span class="kw">cmp</span>    <span class="reg">dl</span>,<span class="reg">al</span>                  <span class="cm">; (input[i]^i) == expected[i]?</span>
+  <span class="addr">401180</span>:  <span class="kw">jne</span>    <span class="addr">40118e</span>                  <span class="cm">; se no → return 0</span>
+  <span class="addr">401182</span>:  <span class="kw">add</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x4</span>],<span class="num">0x1</span>   <span class="cm">; i++</span>
+  <span class="addr">401186</span>:  <span class="kw">cmp</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x4</span>],<span class="num">0x13</span>  <span class="cm">; i < 19?</span>
+  <span class="addr">40118a</span>:  <span class="kw">jle</span>    <span class="addr">401157</span>                  <span class="cm">; se sì → loop body</span>
+  <span class="addr">40118c</span>:  <span class="kw">mov</span>    <span class="reg">eax</span>,<span class="num">0x1</span>                 <span class="cm">; return 1 (success)</span>
+  <span class="addr">401191</span>:  <span class="kw">jmp</span>    <span class="addr">401193</span>
+  <span class="addr">401193</span>:  <span class="kw">mov</span>    <span class="reg">eax</span>,<span class="num">0x0</span>                 <span class="cm">; return 0 (fail)</span>
+  <span class="addr">401198</span>:  <span class="kw">pop</span>    <span class="reg">rbp</span>
+  <span class="addr">401199</span>:  <span class="kw">ret</span></pre>
+        </div>
+
+        <h4>📝 Analisi riga per riga</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Equivalente C ricostruito</span></div>
+            <pre><span class="kw">int</span> <span class="fn">verify</span>(<span class="kw">char</span> *<span class="var">input</span>) {
+    <span class="kw">char</span> <span class="var">expected</span>[] = { <span class="cm">/* dati a 0x404020 */</span> };
+    
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> <= <span class="num">0x13</span>; <span class="var">i</span>++) {   <span class="cm">// i <= 19 → 20 caratteri</span>
+        <span class="kw">if</span> ((<span class="var">input</span>[<span class="var">i</span>] ^ <span class="var">i</span>) != <span class="var">expected</span>[<span class="var">i</span>])
+            <span class="kw">return</span> <span class="num">0</span>;
+    }
+    <span class="kw">return</span> <span class="num">1</span>;
+}</pre>
+        </div>
+
+        <h4>🔑 Soluzione</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Python</span><span class="badge badge-py">Python</span></div>
+            <pre><span class="cm"># Estrai expected da 0x404020 con:</span>
+<span class="cm"># objdump -s -j .data challenge | grep 4020</span>
+<span class="cm"># oppure in GDB: x/20bx 0x404020</span>
+
+<span class="var">expected</span> = [<span class="num">0x66</span>, <span class="num">0x6d</span>, <span class="num">0x63</span>, <span class="num">0x64</span>, <span class="num">0x7f</span>, <span class="num">0x70</span>, <span class="num">0x7e</span>, <span class="num">0x78</span>,
+            <span class="num">0x67</span>, <span class="num">0x7c</span>, <span class="num">0x65</span>, <span class="num">0x79</span>, <span class="num">0x6f</span>, <span class="num">0x6b</span>, <span class="num">0x71</span>, <span class="num">0x63</span>,
+            <span class="num">0x7d</span>, <span class="num">0x60</span>, <span class="num">0x6a</span>, <span class="num">0x6c</span>]
+
+<span class="var">flag</span> = <span class="str">""</span>
+<span class="kw">for</span> i, e <span class="kw">in</span> <span class="fn">enumerate</span>(<span class="var">expected</span>):
+    <span class="var">flag</span> += <span class="fn">chr</span>(e ^ i)    <span class="cm"># inverso: input[i] = expected[i] ^ i</span>
+
+<span class="fn">print</span>(<span class="var">flag</span>)  <span class="cm"># flag{xor_with_index}</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 13 ==================== -->
+<section id="s13" class="section">
+    <h2 class="section-title">🛠️ 13. Scrivere & Compilare Assembly</h2>
+
+    <h3>🐧 Linux — NASM + LD</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">hello.asm (NASM, x64, Linux)</span><span class="badge badge-lin">Linux</span></div>
+        <pre><span class="dir">section</span> <span class="str">.data</span>
+    <span class="var">msg</span>   <span class="dir">db</span> <span class="str">"flag{asm_master}"</span>, <span class="num">0x0a</span>   <span class="cm">; stringa + newline</span>
+    <span class="var">len</span>   <span class="dir">equ</span> $ - <span class="var">msg</span>                    <span class="cm">; lunghezza automatica</span>
+
+<span class="dir">section</span> <span class="str">.text</span>
+    <span class="dir">global</span> <span class="fn">_start</span>
+
+<span class="fn">_start</span>:
+    <span class="cm">; write(1, msg, len)</span>
+    <span class="kw">mov</span>    <span class="reg">rax</span>, <span class="num">1</span>          <span class="cm">; syscall: write</span>
+    <span class="kw">mov</span>    <span class="reg">rdi</span>, <span class="num">1</span>          <span class="cm">; fd: stdout</span>
+    <span class="kw">lea</span>    <span class="reg">rsi</span>, [<span class="var">msg</span>]     <span class="cm">; buffer</span>
+    <span class="kw">mov</span>    <span class="reg">rdx</span>, <span class="var">len</span>        <span class="cm">; lunghezza</span>
+    <span class="kw">syscall</span>
+
+    <span class="cm">; exit(0)</span>
+    <span class="kw">mov</span>    <span class="reg">rax</span>, <span class="num">60</span>         <span class="cm">; syscall: exit</span>
+    <span class="kw">xor</span>    <span class="reg">rdi</span>, <span class="reg">rdi</span>        <span class="cm">; code: 0</span>
+    <span class="kw">syscall</span></pre>
+    </div>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Compilazione</span><span class="badge badge-lin">Linux</span></div>
+        <pre><span class="cm"># Assembla</span>
+<span class="prompt">$</span> nasm -f elf64 hello.asm -o hello.o
+
+<span class="cm"># Linka</span>
+<span class="prompt">$</span> ld hello.o -o hello
+
+<span class="cm"># Esegui</span>
+<span class="prompt">$</span> ./hello
+<span class="out">flag{asm_master}</span>
+
+<span class="cm"># ===== Con GCC (se usi libc) =====</span>
+<span class="prompt">$</span> nasm -f elf64 prog.asm -o prog.o
+<span class="prompt">$</span> gcc prog.o -o prog -no-pie          <span class="cm"># link con libc</span>
+
+<span class="cm"># ===== GAS (AT&T syntax) =====</span>
+<span class="prompt">$</span> as hello.s -o hello.o
+<span class="prompt">$</span> ld hello.o -o hello
+
+<span class="cm"># ===== Inline assembly in C =====</span>
+<span class="cm">// gcc -o test test.c</span>
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> <span class="var">result</span>;
+    <span class="fn">__asm__</span> <span class="kw">volatile</span> (
+        <span class="str">"mov $42, %%eax\n"</span>
+        <span class="str">"imul $3, %%eax, %%eax\n"</span>
+        : <span class="str">"=a"</span>(<span class="var">result</span>)   <span class="cm">// output: result = eax</span>
+    );
+    <span class="fn">printf</span>(<span class="str">"%d\n"</span>, <span class="var">result</span>);  <span class="cm">// 126</span>
+}</pre>
+    </div>
+
+    <h3>🪟 Windows — NASM + link / MASM</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">hello.asm (NASM, x64, Windows)</span><span class="badge badge-win">Windows</span></div>
+        <pre><span class="dir">bits</span> <span class="num">64</span>
+<span class="dir">default</span> <span class="kw">rel</span>
+
+<span class="dir">extern</span> <span class="fn">GetStdHandle</span>
+<span class="dir">extern</span> <span class="fn">WriteConsoleA</span>
+<span class="dir">extern</span> <span class="fn">ExitProcess</span>
+
+<span class="dir">section</span> <span class="str">.data</span>
+    <span class="var">msg</span>     <span class="dir">db</span> <span class="str">"flag{win_asm}"</span>, <span class="num">0x0d</span>, <span class="num">0x0a</span>, <span class="num">0</span>
+    <span class="var">msglen</span>  <span class="dir">equ</span> $ - <span class="var">msg</span> - <span class="num">1</span>
+
+<span class="dir">section</span> <span class="str">.bss</span>
+    <span class="var">written</span> <span class="dir">resq</span> <span class="num">1</span>
+
+<span class="dir">section</span> <span class="str">.text</span>
+    <span class="dir">global</span> <span class="fn">main</span>
+
+<span class="fn">main</span>:
+    <span class="kw">sub</span>    <span class="reg">rsp</span>, <span class="num">40</span>              <span class="cm">; shadow space + alignment</span>
+    <span class="kw">mov</span>    <span class="reg">rcx</span>, <span class="num">-11</span>             <span class="cm">; STD_OUTPUT_HANDLE</span>
+    <span class="kw">call</span>   <span class="fn">GetStdHandle</span>
+    
+    <span class="kw">mov</span>    <span class="reg">rcx</span>, <span class="reg">rax</span>              <span class="cm">; handle</span>
+    <span class="kw">lea</span>    <span class="reg">rdx</span>, [<span class="var">msg</span>]            <span class="cm">; buffer</span>
+    <span class="kw">mov</span>    <span class="reg">r8</span>, <span class="var">msglen</span>            <span class="cm">; length</span>
+    <span class="kw">lea</span>    <span class="reg">r9</span>, [<span class="var">written</span>]         <span class="cm">; bytes written</span>
+    <span class="kw">push</span>   <span class="num">0</span>                     <span class="cm">; 5th arg on stack</span>
+    <span class="kw">call</span>   <span class="fn">WriteConsoleA</span>
+    
+    <span class="kw">xor</span>    <span class="reg">ecx</span>, <span class="reg">ecx</span>
+    <span class="kw">call</span>   <span class="fn">ExitProcess</span></pre>
+    </div>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Compilazione Windows</span><span class="badge badge-win">Windows</span></div>
+        <pre><span class="cm">:: NASM + MSVC linker</span>
+<span class="prompt">></span> nasm -f win64 hello.asm -o hello.obj
+<span class="prompt">></span> link hello.obj /subsystem:console /entry:main ^
+       kernel32.lib /out:hello.exe
+
+<span class="cm">:: Oppure con GoLink (più semplice)</span>
+<span class="prompt">></span> nasm -f win64 hello.asm -o hello.obj
+<span class="prompt">></span> golink hello.obj kernel32.dll /entry main
+
+<span class="cm">:: MASM (Microsoft Assembler)</span>
+<span class="prompt">></span> ml64 /c hello.asm
+<span class="prompt">></span> link hello.obj /subsystem:console kernel32.lib</pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 14 ==================== -->
+<section id="s14" class="section">
+    <h2 class="section-title">🏆 14. Esempi Pratici Completi</h2>
+
+    <h3>Esempio 1: Decodificare un array XOR con chiave variabile <span class="diff-medium">Medio</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Scenario</h4>
+        <p>Dal disassembly hai estratto questo pattern:</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Assembly rilevante</span></div>
+            <pre><span class="cm">; La funzione decrypt fa:</span>
+<span class="cm">;   for (i = 0; i < 25; i++)</span>
+<span class="cm">;       buf[i] = encrypted[i] ^ key[i % 4] ^ (i * 3)</span>
+
+<span class="lbl">.loop:</span>
+    <span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="kw">byte</span> [<span class="reg">rsi</span>+<span class="reg">rcx</span>]   <span class="cm">; encrypted[i]</span>
+    <span class="kw">mov</span>    <span class="reg">edx</span>, <span class="reg">ecx</span>
+    <span class="kw">and</span>    <span class="reg">edx</span>, <span class="num">3</span>                <span class="cm">; edx = i % 4</span>
+    <span class="kw">movzx</span>  <span class="reg">edx</span>, <span class="kw">byte</span> [<span class="reg">r8</span>+<span class="reg">rdx</span>]   <span class="cm">; key[i%4]</span>
+    <span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">edx</span>              <span class="cm">; ^ key[i%4]</span>
+    <span class="kw">mov</span>    <span class="reg">edx</span>, <span class="reg">ecx</span>
+    <span class="kw">lea</span>    <span class="reg">edx</span>, [<span class="reg">rdx</span>+<span class="reg">rdx</span>*<span class="num">2</span>]     <span class="cm">; edx = i * 3</span>
+    <span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">edx</span>              <span class="cm">; ^ (i * 3)</span>
+    <span class="kw">mov</span>    [<span class="reg">rdi</span>+<span class="reg">rcx</span>], <span class="reg">al</span>         <span class="cm">; buf[i] = result</span>
+    <span class="kw">inc</span>    <span class="reg">ecx</span>
+    <span class="kw">cmp</span>    <span class="reg">ecx</span>, <span class="num">25</span>
+    <span class="kw">jl</span>     <span class="lbl">.loop</span></pre>
+        </div>
+
+        <h4>🔑 Solve script</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Python</span><span class="badge badge-py">Python</span></div>
+            <pre><span class="cm"># Dati estratti dal binario</span>
+<span class="var">encrypted</span> = [
+    <span class="num">0x23</span>,<span class="num">0x5e</span>,<span class="num">0x12</span>,<span class="num">0x7a</span>,<span class="num">0x0f</span>,<span class="num">0x44</span>,<span class="num">0x56</span>,<span class="num">0x1b</span>,
+    <span class="num">0x3c</span>,<span class="num">0x49</span>,<span class="num">0x2d</span>,<span class="num">0x61</span>,<span class="num">0x0a</span>,<span class="num">0x55</span>,<span class="num">0x43</span>,<span class="num">0x08</span>,
+    <span class="num">0x29</span>,<span class="num">0x5a</span>,<span class="num">0x38</span>,<span class="num">0x72</span>,<span class="num">0x17</span>,<span class="num">0x4c</span>,<span class="num">0x4e</span>,<span class="num">0x13</span>,
+    <span class="num">0x34</span>
+]
+<span class="var">key</span> = [<span class="num">0x41</span>, <span class="num">0x42</span>, <span class="num">0x43</span>, <span class="num">0x44</span>]  <span class="cm"># "ABCD"</span>
+
+<span class="var">flag</span> = <span class="str">""</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">25</span>):
+    <span class="var">c</span> = <span class="var">encrypted</span>[i] ^ <span class="var">key</span>[i % <span class="num">4</span>] ^ (i * <span class="num">3</span>)
+    <span class="var">flag</span> += <span class="fn">chr</span>(<span class="var">c</span> & <span class="num">0xFF</span>)
+
+<span class="fn">print</span>(<span class="var">flag</span>)</pre>
+        </div>
+    </div>
+
+    <hr>
+
+    <h3>Esempio 2: Ricostruire un if/else complesso <span class="diff-medium">Medio</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Assembly confuso</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Disassembly</span></div>
+            <pre><span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rbp</span>-<span class="num">0x4</span>]           <span class="cm">; eax = x</span>
+<span class="kw">cmp</span>    <span class="reg">eax</span>, <span class="num">10</span>
+<span class="kw">jle</span>    <span class="lbl">.L2</span>                       <span class="cm">; if (x <= 10) goto L2</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rbp</span>-<span class="num">0x4</span>]
+<span class="kw">and</span>    <span class="reg">eax</span>, <span class="num">1</span>
+<span class="kw">test</span>   <span class="reg">eax</span>, <span class="reg">eax</span>
+<span class="kw">jne</span>    <span class="lbl">.L3</span>                       <span class="cm">; if (x & 1 != 0) goto L3</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rbp</span>-<span class="num">0x4</span>]
+<span class="kw">shr</span>    <span class="reg">eax</span>, <span class="num">1</span>                    <span class="cm">; x / 2</span>
+<span class="kw">mov</span>    [<span class="reg">rbp</span>-<span class="num">0x8</span>], <span class="reg">eax</span>            <span class="cm">; result = x / 2</span>
+<span class="kw">jmp</span>    <span class="lbl">.L4</span>
+<span class="lbl">.L3:</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, [<span class="reg">rbp</span>-<span class="num">0x4</span>]
+<span class="kw">lea</span>    <span class="reg">eax</span>, [<span class="reg">rax</span>+<span class="reg">rax</span>*<span class="num">2</span>+<span class="num">1</span>]      <span class="cm">; x * 3 + 1</span>
+<span class="kw">mov</span>    [<span class="reg">rbp</span>-<span class="num">0x8</span>], <span class="reg">eax</span>            <span class="cm">; result = x*3+1</span>
+<span class="kw">jmp</span>    <span class="lbl">.L4</span>
+<span class="lbl">.L2:</span>
+<span class="kw">mov</span>    <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x8</span>], <span class="num">0</span>       <span class="cm">; result = 0</span>
+<span class="lbl">.L4:</span>
+<span class="cm">; usa [rbp-0x8] (result)</span></pre>
+        </div>
+
+        <h4>📝 C ricostruito</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">C</span></div>
+            <pre><span class="kw">int</span> <span class="var">result</span>;
+<span class="kw">if</span> (<span class="var">x</span> > <span class="num">10</span>) {
+    <span class="kw">if</span> (<span class="var">x</span> % <span class="num">2</span> == <span class="num">0</span>) {       <span class="cm">// x & 1 == 0 → pari</span>
+        <span class="var">result</span> = <span class="var">x</span> / <span class="num">2</span>;      <span class="cm">// SHR 1 = divisione unsigned per 2</span>
+    } <span class="kw">else</span> {
+        <span class="var">result</span> = <span class="var">x</span> * <span class="num">3</span> + <span class="num">1</span>;  <span class="cm">// Collatz!</span>
+    }
+} <span class="kw">else</span> {
+    <span class="var">result</span> = <span class="num">0</span>;
+}</pre>
+        </div>
+    </div>
+
+    <hr>
+
+    <h3>Esempio 3: Invertire una trasformazione in GDB <span class="diff-easy">Facile</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Quick solve con GDB</h4>
+        <p>Non serve capire l'algoritmo se puoi leggere il risultato dalla memoria!</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">GDB</span><span class="badge badge-gdb">GDB</span></div>
+            <pre><span class="prompt">$</span> gdb ./challenge
+
+<span class="cm"># Il binario fa: decode(encrypted) → buffer, poi strcmp(input, buffer)</span>
+<span class="cm"># Breakpoint DOPO il decode, PRIMA del strcmp</span>
+
+<span class="prompt">gef></span> disas main
+<span class="cm"># Cerco la call a strcmp:</span>
+<span class="out">   0x401230:  call   decode
+   0x401235:  lea    rdi, [rbp-0x40]    ← buffer decodificato
+   0x401239:  lea    rsi, [rbp-0x80]    ← nostro input
+   0x40123d:  call   strcmp</span>
+
+<span class="prompt">gef></span> b *0x40123d                <span class="cm"># break prima di strcmp</span>
+<span class="prompt">gef></span> r <<< "AAAA"               <span class="cm"># input qualsiasi</span>
+
+<span class="cm"># Ora leggiamo RDI che punta al buffer decodificato:</span>
+<span class="prompt">gef></span> x/s $rdi
+<span class="out">0x7fffffffdd80: "flag{gdb_is_your_friend}"</span>
+
+<span class="cm"># FATTO! Non abbiamo neanche guardato decode().</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 15 ==================== -->
+<section id="s15" class="section">
+    <h2 class="section-title">📡 15. Syscall — Linux & Windows</h2>
+
+    <h3>🐧 Linux x64 Syscall</h3>
+    <p>Numero syscall in <span class="il">RAX</span>, argomenti in <span class="il">RDI, RSI, RDX, R10, R8, R9</span>. Invocata con <span class="il">SYSCALL</span>.</p>
+    <table>
+        <tr><th>RAX</th><th>Syscall</th><th>RDI</th><th>RSI</th><th>RDX</th></tr>
+        <tr><td>0</td><td>read</td><td>fd</td><td>buf</td><td>count</td></tr>
+        <tr><td>1</td><td>write</td><td>fd</td><td>buf</td><td>count</td></tr>
+        <tr><td>2</td><td>open</td><td>filename</td><td>flags</td><td>mode</td></tr>
+        <tr><td>3</td><td>close</td><td>fd</td><td>—</td><td>—</td></tr>
+        <tr><td>9</td><td>mmap</td><td>addr</td><td>length</td><td>prot</td></tr>
+        <tr><td>10</td><td>mprotect</td><td>addr</td><td>len</td><td>prot</td></tr>
+        <tr><td>59</td><td>execve</td><td>filename</td><td>argv</td><td>envp</td></tr>
+        <tr><td>60</td><td>exit</td><td>code</td><td>—</td><td>—</td></tr>
+        <tr><td>101</td><td>ptrace</td><td>request</td><td>pid</td><td>addr</td></tr>
+    </table>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Esempio: read + write syscall</span><span class="badge badge-lin">Linux x64</span></div>
+        <pre><span class="cm">; ssize_t read(0, buf, 100);</span>
+<span class="kw">xor</span>    <span class="reg">eax</span>, <span class="reg">eax</span>       <span class="cm">; syscall 0 = read</span>
+<span class="kw">xor</span>    <span class="reg">edi</span>, <span class="reg">edi</span>       <span class="cm">; fd 0 = stdin</span>
+<span class="kw">lea</span>    <span class="reg">rsi</span>, [<span class="reg">rsp</span>]    <span class="cm">; buffer sullo stack</span>
+<span class="kw">mov</span>    <span class="reg">edx</span>, <span class="num">100</span>       <span class="cm">; count</span>
+<span class="kw">syscall</span>                <span class="cm">; RAX = byte letti</span>
+
+<span class="cm">; write(1, buf, rax);</span>
+<span class="kw">mov</span>    <span class="reg">edx</span>, <span class="reg">eax</span>       <span class="cm">; count = byte letti</span>
+<span class="kw">mov</span>    <span class="reg">eax</span>, <span class="num">1</span>         <span class="cm">; syscall 1 = write</span>
+<span class="kw">mov</span>    <span class="reg">edi</span>, <span class="num">1</span>         <span class="cm">; fd 1 = stdout</span>
+<span class="kw">syscall</span></pre>
+    </div>
+
+    <h3>🐧 Linux x86 (32-bit) — INT 0x80</h3>
+    <p>Numero in <span class="il">EAX</span>, argomenti in <span class="il">EBX, ECX, EDX, ESI, EDI, EBP</span>. Invocata con <span class="il">INT 0x80</span>.</p>
+    <table>
+        <tr><th>EAX</th><th>Syscall</th><th>EBX</th><th>ECX</th><th>EDX</th></tr>
+        <tr><td>1</td><td>exit</td><td>code</td><td>—</td><td>—</td></tr>
+        <tr><td>3</td><td>read</td><td>fd</td><td>buf</td><td>count</td></tr>
+        <tr><td>4</td><td>write</td><td>fd</td><td>buf</td><td>count</td></tr>
+        <tr><td>5</td><td>open</td><td>filename</td><td>flags</td><td>mode</td></tr>
+        <tr><td>11</td><td>execve</td><td>filename</td><td>argv</td><td>envp</td></tr>
+    </table>
+
+    <h3>🪟 Windows — Non ha syscall dirette (usa API)</h3>
+    <div class="card info">
+        <div class="card-header">🔑 Windows usa WinAPI, non syscall dirette</div>
+        <p>Su Windows, i programmi chiamano le API di <span class="il">kernel32.dll</span>, <span class="il">ntdll.dll</span>, ecc. tramite <span class="il">CALL</span>, non <span class="il">SYSCALL</span>. Le funzioni più comuni:</p>
+        <ul>
+            <li><span class="il">CreateFileA/W</span> — aprire file</li>
+            <li><span class="il">ReadFile / WriteFile</span> — I/O</li>
+            <li><span class="il">VirtualAlloc / VirtualProtect</span> — gestione memoria</li>
+            <li><span class="il">GetProcAddress / LoadLibrary</span> — dynamic linking</li>
+            <li><span class="il">IsDebuggerPresent</span> — anti-debug</li>
+            <li><span class="il">MessageBoxA</span> — popup (spesso usato nelle crackme)</li>
+        </ul>
+        <p>I numeri di syscall NT (ntdll) cambiano tra versioni Windows e non sono documentati. Tool come <a href="https://j00ru.vexillium.org/syscalls/nt/64/" style="color:var(--accent-cyan)">syscall tables</a> li elencano.</p>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 16 ==================== -->
+<section id="s16" class="section">
+    <h2 class="section-title">📋 16. Cheatsheet Mega-Rapido</h2>
+
+    <h3>🔤 Istruzioni più comuni — Riferimento veloce</h3>
+    <div class="cheatsheet-grid">
+        <div class="cheat-item"><div class="cheat-cmd">MOV dst, src</div><div class="cheat-desc">dst = src</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">LEA dst, [addr]</div><div class="cheat-desc">dst = &addr (calcolo indirizzo)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">PUSH val</div><div class="cheat-desc">RSP-=8; [RSP]=val</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">POP reg</div><div class="cheat-desc">reg=[RSP]; RSP+=8</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">ADD dst, src</div><div class="cheat-desc">dst += src</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">SUB dst, src</div><div class="cheat-desc">dst -= src</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">IMUL dst, src</div><div class="cheat-desc">dst *= src (signed)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">CDQ + IDIV reg</div><div class="cheat-desc">EAX=EDX:EAX/reg, EDX=resto</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">XOR dst, src</div><div class="cheat-desc">dst ^= src</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">AND dst, src</div><div class="cheat-desc">dst &= src</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">OR dst, src</div><div class="cheat-desc">dst |= src</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">NOT dst</div><div class="cheat-desc">dst = ~dst</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">SHL dst, n</div><div class="cheat-desc">dst <<= n (× 2ⁿ)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">SHR dst, n</div><div class="cheat-desc">dst >>= n (÷ 2ⁿ unsigned)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">SAR dst, n</div><div class="cheat-desc">dst >>= n (÷ 2ⁿ signed)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">ROL / ROR dst, n</div><div class="cheat-desc">Rotate left/right</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">CMP a, b</div><div class="cheat-desc">Setta flag come a-b (senza salvare)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">TEST a, b</div><div class="cheat-desc">Setta flag come a&b (senza salvare)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">Jcc label</div><div class="cheat-desc">Salta se condizione (JE,JNE,JG...)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">JMP label/reg</div><div class="cheat-desc">Salto incondizionato</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">CALL func</div><div class="cheat-desc">Push RIP; JMP func</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">RET</div><div class="cheat-desc">Pop RIP (ritorna)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">MOVZX dst, src</div><div class="cheat-desc">Zero-extend (unsigned)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">MOVSX dst, src</div><div class="cheat-desc">Sign-extend (signed)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">XCHG a, b</div><div class="cheat-desc">Swap a ↔ b</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">INC / DEC dst</div><div class="cheat-desc">dst++ / dst-- (no CF!)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">NEG dst</div><div class="cheat-desc">dst = -dst</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">NOP</div><div class="cheat-desc">No operation (0x90)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">LEAVE</div><div class="cheat-desc">= MOV RSP,RBP + POP RBP</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">REP MOVSB</div><div class="cheat-desc">memcpy(RDI, RSI, RCX)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">REP STOSB</div><div class="cheat-desc">memset(RDI, AL, RCX)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">REPE CMPSB</div><div class="cheat-desc">memcmp(RSI, RDI, RCX)</div></div>
+    </div>
+
+    <h3>🧠 Idiomi assembly → C</h3>
+    <table>
+        <tr><th>Assembly</th><th>Significato C</th></tr>
+        <tr><td><span class="il">xor eax, eax</span></td><td><span class="il">eax = 0</span></td></tr>
+        <tr><td><span class="il">test eax, eax + jz</span></td><td><span class="il">if (eax == 0)</span></td></tr>
+        <tr><td><span class="il">test eax, eax + jnz</span></td><td><span class="il">if (eax != 0)</span></td></tr>
+        <tr><td><span class="il">or eax, 0x20</span></td><td><span class="il">tolower(eax)</span> (ASCII letter)</td></tr>
+        <tr><td><span class="il">and eax, 0xDF</span></td><td><span class="il">toupper(eax)</span> (ASCII letter)</td></tr>
+        <tr><td><span class="il">and eax, 0xFF</span></td><td><span class="il">(unsigned char)eax</span></td></tr>
+        <tr><td><span class="il">sub eax, 0x30</span></td><td><span class="il">eax - '0'</span> (char to digit)</td></tr>
+        <tr><td><span class="il">lea eax,[rax+rax*4]</span></td><td><span class="il">eax = eax * 5</span></td></tr>
+        <tr><td><span class="il">shl eax, 2</span></td><td><span class="il">eax *= 4</span></td></tr>
+        <tr><td><span class="il">shr eax, 1</span></td><td><span class="il">eax /= 2</span> (unsigned)</td></tr>
+        <tr><td><span class="il">cdq + idiv</span></td><td>Divisione signed</td></tr>
+        <tr><td><span class="il">xor edx,edx + div</span></td><td>Divisione unsigned</td></tr>
+        <tr><td><span class="il">call + test eax + jz</span></td><td><span class="il">if (func() == 0)</span></td></tr>
+        <tr><td><span class="il">rep stosb (al=0)</span></td><td><span class="il">memset(buf, 0, n)</span></td></tr>
+        <tr><td><span class="il">mov qword fs:[0x28]</span></td><td>Stack canary</td></tr>
+        <tr><td><span class="il">lea rdi,[rip+offset]</span></td><td>Indirizzo globale (PIE)</td></tr>
+        <tr><td><span class="il">endbr64</span></td><td>Intel CET (ignorabile nelle CTF)</td></tr>
+    </table>
+
+    <h3>🔢 Tabella ASCII essenziale per CTF</h3>
+    <table>
+        <tr><th>Hex</th><th>Dec</th><th>Char</th><th>Hex</th><th>Dec</th><th>Char</th><th>Hex</th><th>Dec</th><th>Char</th></tr>
+        <tr><td>0x00</td><td>0</td><td>NUL</td><td>0x30</td><td>48</td><td>'0'</td><td>0x61</td><td>97</td><td>'a'</td></tr>
+        <tr><td>0x0a</td><td>10</td><td>LF (\n)</td><td>0x39</td><td>57</td><td>'9'</td><td>0x66</td><td>102</td><td>'f' (flag!)</td></tr>
+        <tr><td>0x0d</td><td>13</td><td>CR (\r)</td><td>0x41</td><td>65</td><td>'A'</td><td>0x6c</td><td>108</td><td>'l'</td></tr>
+        <tr><td>0x20</td><td>32</td><td>SPACE</td><td>0x5a</td><td>90</td><td>'Z'</td><td>0x7a</td><td>122</td><td>'z'</td></tr>
+        <tr><td>0x7b</td><td>123</td><td>'{'</td><td>0x7d</td><td>125</td><td>'}'</td><td>0x7f</td><td>127</td><td>DEL</td></tr>
+    </table>
+
+    <div class="highlight-box">
+        <h4 style="color: var(--accent-green); margin-top: 0;">🎯 Quando vedi Assembly in una CTF — Checklist mentale</h4>
+        <ol>
+            <li>✅ <strong>Identifica il loop</strong> — CMP + Jcc che torna indietro</li>
+            <li>✅ <strong>Identifica l'input</strong> — Primo argomento: RDI (Linux) o RCX (Windows)</li>
+            <li>✅ <strong>Identifica la trasformazione</strong> — XOR? ADD? ROL? Lookup table?</li>
+            <li>✅ <strong>Identifica il confronto</strong> — CMP con array expected? Con costante?</li>
+            <li>✅ <strong>Attenzione a LEA</strong> — È aritmetica, NON accesso memoria</li>
+            <li>✅ <strong>Attenzione all'endianness</strong> — I DWORD immediati sono little-endian</li>
+            <li>✅ <strong>MOVZX vs MOVSX</strong> — Zero extend vs sign extend cambia il valore</li>
+            <li>✅ <strong>JA/JB = unsigned, JG/JL = signed</strong> — Non confondere!</li>
+            <li>✅ <strong>Scrivi l'inverso in Python</strong> — XOR è auto-inverso, SUB inverte ADD, ROR inverte ROL</li>
+            <li>✅ <strong>Se in dubbio: usa GDB</strong> — Breakpoint e leggi dalla memoria</li>
+        </ol>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <p>⚙️ Assembly x86/x64 — Guida Completa per CTF & Reverse Engineering</p>
+    <p style="margin-top:6px; font-size:.83em;">Intel & AT&T · x86 & x64 · Linux & Windows · NASM · GDB · Ghidra · IDA</p>
+</footer>
+
+</body>
+</html>

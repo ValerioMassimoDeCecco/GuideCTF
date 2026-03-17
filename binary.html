@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔓 CTF Binary / Reverse Engineering - Guida Completa</title>
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a2235;
+            --bg-code: #0d1117;
+            --accent-green: #00ff9d;
+            --accent-blue: #3b82f6;
+            --accent-purple: #a855f7;
+            --accent-red: #ef4444;
+            --accent-yellow: #eab308;
+            --accent-orange: #f97316;
+            --accent-cyan: #06b6d4;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-color: #1e3a5f;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent-green); border-radius: 4px; }
+
+        /* Header */
+        .hero {
+            position: relative;
+            text-align: center;
+            padding: 80px 20px 60px;
+            background: linear-gradient(135deg, #0a0e17 0%, #1a1040 50%, #0a0e17 100%);
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0,255,157,0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(168,85,247,0.05) 0%, transparent 50%);
+        }
+
+        .hero h1 {
+            font-size: 3em;
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .hero .subtitle {
+            font-size: 1.2em;
+            color: var(--text-secondary);
+            position: relative;
+        }
+
+        /* Navigation */
+        .toc {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .toc-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+
+        .toc-item:hover {
+            border-color: var(--accent-green);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,255,157,0.1);
+        }
+
+        .toc-item .num {
+            background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
+            color: var(--bg-primary);
+            font-weight: 800;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85em;
+            flex-shrink: 0;
+        }
+
+        /* Main Content */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .section {
+            margin-bottom: 60px;
+            scroll-margin-top: 30px;
+        }
+
+        .section-title {
+            font-size: 2em;
+            margin-bottom: 25px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title .icon {
+            font-size: 1em;
+        }
+
+        h3 {
+            font-size: 1.4em;
+            color: var(--accent-cyan);
+            margin: 30px 0 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h4 {
+            font-size: 1.15em;
+            color: var(--accent-purple);
+            margin: 20px 0 10px;
+        }
+
+        p {
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .card.warning {
+            border-left: 4px solid var(--accent-yellow);
+        }
+
+        .card.danger {
+            border-left: 4px solid var(--accent-red);
+        }
+
+        .card.tip {
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .card.info {
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .card-header {
+            font-weight: 700;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Code blocks */
+        .code-block {
+            position: relative;
+            background: var(--bg-code);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 18px;
+            background: rgba(255,255,255,0.03);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.85em;
+        }
+
+        .code-header .lang {
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .code-header .os-badge {
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .os-linux { background: rgba(246,130,31,0.15); color: #f6821f; }
+        .os-windows { background: rgba(0,120,215,0.15); color: #0078d7; }
+        .os-both { background: rgba(0,255,157,0.15); color: var(--accent-green); }
+        .os-python { background: rgba(55,118,171,0.15); color: #3776ab; }
+        .os-gdb { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+
+        pre {
+            padding: 18px;
+            overflow-x: auto;
+            font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        code {
+            font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+        }
+
+        .inline-code {
+            background: rgba(0,255,157,0.1);
+            color: var(--accent-green);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        /* Syntax highlighting */
+        .cm { color: #6a737d; }          /* comment */
+        .kw { color: #ff7b72; }          /* keyword */
+        .fn { color: #d2a8ff; }          /* function */
+        .str { color: #a5d6ff; }         /* string */
+        .num { color: #79c0ff; }         /* number */
+        .var { color: #ffa657; }         /* variable */
+        .op { color: #ff7b72; }          /* operator */
+        .reg { color: #7ee787; }         /* register */
+        .addr { color: #79c0ff; }        /* address */
+        .flag { color: #eab308; }        /* flag */
+        .prompt { color: #00ff9d; }      /* prompt */
+        .output { color: #8b949e; }      /* output */
+
+        /* Comparison tables */
+        .dual-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        @media (max-width: 768px) {
+            .dual-panel { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2em; }
+        }
+
+        .panel-title {
+            text-align: center;
+            padding: 8px;
+            font-weight: 700;
+            font-size: 0.95em;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .panel-linux .panel-title { background: rgba(246,130,31,0.15); color: #f6821f; }
+        .panel-windows .panel-title { background: rgba(0,120,215,0.15); color: #0078d7; }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.92em;
+        }
+
+        th {
+            background: rgba(0,255,157,0.08);
+            color: var(--accent-green);
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        td {
+            padding: 10px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: rgba(255,255,255,0.02);
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 10px 0 15px 20px;
+            color: var(--text-secondary);
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        li strong {
+            color: var(--text-primary);
+        }
+
+        /* Tool grid */
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .tool-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .tool-card:hover {
+            border-color: var(--accent-purple);
+        }
+
+        .tool-name {
+            font-size: 1.15em;
+            font-weight: 700;
+            color: var(--accent-green);
+            margin-bottom: 5px;
+        }
+
+        .tool-desc {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .tool-os {
+            font-size: 0.8em;
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        /* Flow diagram */
+        .flow {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+
+        .flow-step {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9em;
+            text-align: center;
+        }
+
+        .flow-arrow {
+            color: var(--accent-green);
+            font-size: 1.4em;
+        }
+
+        /* Edge case badge */
+        .edge-badge {
+            display: inline-block;
+            background: rgba(239,68,68,0.15);
+            color: var(--accent-red);
+            font-size: 0.75em;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        .difficulty {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 700;
+        }
+        .diff-easy { background: rgba(0,255,157,0.15); color: var(--accent-green); }
+        .diff-medium { background: rgba(234,179,8,0.15); color: var(--accent-yellow); }
+        .diff-hard { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+
+        /* Separator */
+        hr {
+            border: none;
+            border-top: 1px solid var(--border-color);
+            margin: 30px 0;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        /* Animated background grid */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0,255,157,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,157,0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .example-scenario {
+            background: linear-gradient(135deg, rgba(168,85,247,0.05), rgba(0,255,157,0.05));
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+
+        .example-scenario h4 {
+            color: var(--accent-orange);
+            margin-top: 0;
+        }
+
+        .register-table td:first-child {
+            font-family: 'Cascadia Code', monospace;
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .step-list {
+            counter-reset: steps;
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .step-list li {
+            counter-increment: steps;
+            padding: 10px 15px 10px 50px;
+            position: relative;
+            margin-bottom: 10px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 8px;
+        }
+
+        .step-list li::before {
+            content: counter(steps);
+            position: absolute;
+            left: 12px;
+            top: 10px;
+            width: 26px;
+            height: 26px;
+            background: var(--accent-green);
+            color: var(--bg-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.8em;
+        }
+
+        .cheatsheet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .cheat-item {
+            background: var(--bg-code);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 15px;
+        }
+
+        .cheat-item .cheat-cmd {
+            font-family: 'Cascadia Code', monospace;
+            color: var(--accent-green);
+            font-size: 0.9em;
+        }
+
+        .cheat-item .cheat-desc {
+            color: var(--text-secondary);
+            font-size: 0.82em;
+            margin-top: 4px;
+        }
+
+        .highlight-box {
+            background: rgba(0,255,157,0.05);
+            border: 1px dashed var(--accent-green);
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <!-- HERO -->
+    <header class="hero">
+        <h1>🔓 CTF Binary & Reverse Engineering</h1>
+        <p class="subtitle">Guida completa con comandi, edge cases, esempi pratici — Linux & Windows</p>
+    </header>
+
+    <!-- TABLE OF CONTENTS -->
+    <nav class="toc">
+        <div class="toc-grid">
+            <a href="#sezione1" class="toc-item"><span class="num">01</span> Workflow & Metodologia</a>
+            <a href="#sezione2" class="toc-item"><span class="num">02</span> Tool Essenziali</a>
+            <a href="#sezione3" class="toc-item"><span class="num">03</span> Ricognizione del Binario</a>
+            <a href="#sezione4" class="toc-item"><span class="num">04</span> Analisi Statica</a>
+            <a href="#sezione5" class="toc-item"><span class="num">05</span> Analisi Dinamica & Debug</a>
+            <a href="#sezione6" class="toc-item"><span class="num">06</span> Cercare Variabili & Stringhe</a>
+            <a href="#sezione7" class="toc-item"><span class="num">07</span> Variabili Corrotte & Anti-RE</a>
+            <a href="#sezione8" class="toc-item"><span class="num">08</span> Pattern Comuni nelle CTF</a>
+            <a href="#sezione9" class="toc-item"><span class="num">09</span> Edge Cases & Trappole</a>
+            <a href="#sezione10" class="toc-item"><span class="num">10</span> Esempi Pratici Completi</a>
+            <a href="#sezione11" class="toc-item"><span class="num">11</span> Scripting & Automazione</a>
+            <a href="#sezione12" class="toc-item"><span class="num">12</span> Cheatsheet Rapido</a>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <!-- ========== SEZIONE 1 ========== -->
+        <section id="sezione1" class="section">
+            <h2 class="section-title"><span class="icon">🗺️</span> 1. Workflow & Metodologia</h2>
+            
+            <p>Ogni challenge binary/RE segue un flusso logico. Non saltare i passaggi: spesso la flag si nasconde in dettagli che emergono solo dalla ricognizione.</p>
+
+            <div class="flow">
+                <div class="flow-step">🔍 Identificare<br>il file</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">📜 Stringhe &<br>Simboli</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">🧩 Analisi<br>Statica</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">🐛 Analisi<br>Dinamica</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">🔑 Estrai<br>la Flag</div>
+            </div>
+
+            <div class="card tip">
+                <div class="card-header">💡 Regola d'Oro</div>
+                <p>Prima di aprire IDA o Ghidra, <strong>SEMPRE</strong> lanciare <span class="inline-code">file</span>, <span class="inline-code">strings</span> e <span class="inline-code">ltrace/strace</span>. L'80% delle challenge facili si risolve così.</p>
+            </div>
+
+            <ol class="step-list">
+                <li><strong>Identifica il tipo di file</strong> — ELF? PE? Script? Architettura? Stripped?</li>
+                <li><strong>Cerca stringhe leggibili</strong> — Flag in chiaro, messaggi di errore, path</li>
+                <li><strong>Controlla le protezioni</strong> — PIE, NX, Canary, ASLR, packing</li>
+                <li><strong>Analisi statica</strong> — Decompila con Ghidra/IDA, leggi la logica</li>
+                <li><strong>Analisi dinamica</strong> — Esegui con debugger, osserva registri e memoria</li>
+                <li><strong>Identifica la validazione</strong> — Come viene controllato l'input? XOR? Confronto?</li>
+                <li><strong>Reverse della logica</strong> — Inverti l'algoritmo per ottenere la flag</li>
+            </ol>
+        </section>
+
+        <!-- ========== SEZIONE 2 ========== -->
+        <section id="sezione2" class="section">
+            <h2 class="section-title"><span class="icon">🧰</span> 2. Tool Essenziali</h2>
+
+            <div class="tool-grid">
+                <div class="tool-card">
+                    <div class="tool-name">Ghidra</div>
+                    <div class="tool-desc">Decompilatore NSA, gratuito. Supporta quasi tutte le architetture. Ottimo decompilatore C.</div>
+                    <span class="tool-os os-both">Linux / Windows / Mac</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">IDA Free / IDA Pro</div>
+                    <div class="tool-desc">Lo standard industriale. IDA Free supporta x86/x64. Pro è il migliore in assoluto.</div>
+                    <span class="tool-os os-both">Linux / Windows</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">GDB + GEF/pwndbg</div>
+                    <div class="tool-desc">Debugger Linux. Con GEF o pwndbg diventa perfetto per CTF.</div>
+                    <span class="tool-os os-linux">Linux</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">x64dbg / x32dbg</div>
+                    <div class="tool-desc">Debugger Windows open-source. Interfaccia visuale, ottimo per PE.</div>
+                    <span class="tool-os os-windows">Windows</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">WinDbg</div>
+                    <div class="tool-desc">Debugger Microsoft. Potentissimo per kernel e driver. Comandi diversi da x64dbg.</div>
+                    <span class="tool-os os-windows">Windows</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">radare2 / rizin + Cutter</div>
+                    <div class="tool-desc">Framework RE da CLI (radare2/rizin) o GUI (Cutter). Molto potente ma curva ripida.</div>
+                    <span class="tool-os os-both">Linux / Windows</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">Binary Ninja</div>
+                    <div class="tool-desc">Disassemblatore moderno con ottima API Python. Versione cloud gratuita disponibile.</div>
+                    <span class="tool-os os-both">Linux / Windows / Mac</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">pwntools (Python)</div>
+                    <div class="tool-desc">Libreria Python per CTF. Interazione con processi, packing, shellcode.</div>
+                    <span class="tool-os os-linux">Linux (primario)</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">angr</div>
+                    <div class="tool-desc">Framework di symbolic execution. Risolve automaticamente alcune challenge.</div>
+                    <span class="tool-os os-both">Python</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">ltrace / strace</div>
+                    <div class="tool-desc">Traccia chiamate a libreria (ltrace) e system call (strace). Essenziali per capire il comportamento.</div>
+                    <span class="tool-os os-linux">Linux</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">PE-bear / CFF Explorer</div>
+                    <div class="tool-desc">Analisi e modifica di header PE su Windows. Utili per unpackare e patchare.</div>
+                    <span class="tool-os os-windows">Windows</span>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-name">UPX / Detect It Easy (DIE)</div>
+                    <div class="tool-desc">UPX è il packer più comune. DIE identifica packer, compilatori, crypto.</div>
+                    <span class="tool-os os-both">Linux / Windows</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 3 ========== -->
+        <section id="sezione3" class="section">
+            <h2 class="section-title"><span class="icon">🔍</span> 3. Ricognizione del Binario</h2>
+
+            <h3>📂 Identificazione del file</h3>
+            
+            <div class="dual-panel">
+                <div class="panel-linux">
+                    <div class="panel-title">🐧 Linux</div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="lang">bash</span>
+                            <span class="os-badge os-linux">Linux</span>
+                        </div>
+                        <pre><span class="cm"># Tipo di file</span>
+<span class="prompt">$</span> file challenge
+<span class="output">challenge: ELF 64-bit LSB executable, x86-64, 
+version 1 (SYSV), dynamically linked, 
+interpreter /lib64/ld-linux-x86-64.so.2, 
+not stripped</span>
+
+<span class="cm"># Info dettagliate ELF</span>
+<span class="prompt">$</span> readelf -h challenge
+<span class="prompt">$</span> readelf -S challenge   <span class="cm"># sezioni</span>
+<span class="prompt">$</span> readelf -l challenge   <span class="cm"># segmenti</span>
+<span class="prompt">$</span> readelf -s challenge   <span class="cm"># simboli</span>
+
+<span class="cm"># Hash per identificare il binario</span>
+<span class="prompt">$</span> md5sum challenge
+<span class="prompt">$</span> sha256sum challenge
+
+<span class="cm"># Dimensione e magic bytes</span>
+<span class="prompt">$</span> xxd challenge | head -5
+<span class="output">00000000: 7f45 4c46 0201 0100 ...  .ELF........</span>
+
+<span class="cm"># Shared libraries</span>
+<span class="prompt">$</span> ldd challenge
+
+<span class="cm"># Controlla protezioni binario</span>
+<span class="prompt">$</span> checksec --file=challenge
+<span class="output">    Arch:     amd64-64-little
+    RELRO:    Full RELRO
+    Stack:    Canary found
+    NX:       NX enabled
+    PIE:      PIE enabled</span></pre>
+                    </div>
+                </div>
+                <div class="panel-windows">
+                    <div class="panel-title">🪟 Windows</div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="lang">cmd / PowerShell</span>
+                            <span class="os-badge os-windows">Windows</span>
+                        </div>
+                        <pre><span class="cm"># Tipo di file con PowerShell</span>
+<span class="prompt">PS></span> Get-Content challenge.exe `
+     -Encoding Byte -TotalCount 4
+<span class="output">77 90 144 0</span>  <span class="cm"># MZ = PE file</span>
+
+<span class="cm"># File con python (universale)</span>
+<span class="prompt">PS></span> python -c "import magic; print(magic.from_file('challenge.exe'))"
+
+<span class="cm"># Hash</span>
+<span class="prompt">PS></span> Get-FileHash challenge.exe -Algorithm SHA256
+<span class="prompt">PS></span> certutil -hashfile challenge.exe MD5
+
+<span class="cm"># Hex dump primi byte</span>
+<span class="prompt">PS></span> Format-Hex challenge.exe | Select -First 5
+
+<span class="cm"># Info PE con python</span>
+<span class="prompt">PS></span> python -c "
+<span class="kw">import</span> pefile
+pe = pefile.PE('challenge.exe')
+<span class="fn">print</span>(pe.FILE_HEADER)
+<span class="fn">print</span>(pe.OPTIONAL_HEADER)
+"
+
+<span class="cm"># Usa Detect It Easy (diecmd) da CLI</span>
+<span class="prompt">></span> diecmd.exe challenge.exe
+<span class="output">PE32, Microsoft Visual C++, UPX packed</span></pre>
+                    </div>
+                </div>
+            </div>
+
+            <h3>📝 Estrazione Stringhe</h3>
+            <p>Le stringhe sono la prima cosa da controllare. Spesso la flag è in chiaro, o trovi messaggi di errore che ti guidano nel codice.</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">bash / cmd</span>
+                    <span class="os-badge os-both">Entrambi</span>
+                </div>
+                <pre><span class="cm"># ===== LINUX =====</span>
+
+<span class="cm"># Stringhe ASCII (default min 4 char)</span>
+<span class="prompt">$</span> strings challenge
+
+<span class="cm"># Stringhe con lunghezza minima personalizzata</span>
+<span class="prompt">$</span> strings -n 8 challenge
+
+<span class="cm"># Stringhe wide (UTF-16, comuni nei PE)</span>
+<span class="prompt">$</span> strings -e l challenge   <span class="cm"># little-endian UTF-16</span>
+
+<span class="cm"># Cerca pattern specifici</span>
+<span class="prompt">$</span> strings challenge | grep -i "flag"
+<span class="prompt">$</span> strings challenge | grep -i "ctf"
+<span class="prompt">$</span> strings challenge | grep -i "pass"
+<span class="prompt">$</span> strings challenge | grep -i "correct"
+<span class="prompt">$</span> strings challenge | grep -i "wrong"
+<span class="prompt">$</span> strings challenge | grep -iE "flag\{|CTF\{|htb\{"
+
+<span class="cm"># Stringhe con offset (utile per trovare dove sono nel binario)</span>
+<span class="prompt">$</span> strings -t x challenge | grep "flag"
+<span class="output">   1a3f flag{questo_era_facile}
+   2b10 Enter the flag:</span>
+
+<span class="cm"># Cerca in tutte le sezioni (anche .data, .rodata)</span>
+<span class="prompt">$</span> strings -a challenge
+
+<span class="cm"># ===== WINDOWS =====</span>
+
+<span class="cm"># Con Sysinternals Strings</span>
+<span class="prompt">></span> strings64.exe challenge.exe
+<span class="prompt">></span> strings64.exe -n 10 challenge.exe
+<span class="prompt">></span> strings64.exe challenge.exe | findstr /i "flag"
+<span class="prompt">></span> strings64.exe challenge.exe | findstr /i "password"
+
+<span class="cm"># PowerShell (alternativa senza tool esterni)</span>
+<span class="prompt">PS></span> Select-String -Path challenge.exe -Pattern "flag" -Encoding utf8</pre>
+            </div>
+
+            <div class="card warning">
+                <div class="card-header">⚠️ Edge Case: Stringhe Offuscate</div>
+                <p>Molte challenge nascondono le stringhe in vari modi:</p>
+                <ul>
+                    <li><strong>XOR con chiave</strong> — Le stringhe vengono de-xorate a runtime. <span class="inline-code">strings</span> non le trova.</li>
+                    <li><strong>Costruite char-by-char</strong> — <span class="inline-code">mov [rbp-0x20], 0x66; mov [rbp-0x1f], 0x6c; ...</span> ("fl...")</li>
+                    <li><strong>Base64 / Hex encoded</strong> — Cerca pattern come <span class="inline-code">=</span> finale o solo <span class="inline-code">[0-9a-f]</span></li>
+                    <li><strong>Stack strings</strong> — Composte nello stack con <span class="inline-code">MOV</span> o <span class="inline-code">PUSH</span></li>
+                    <li><strong>Crittografate</strong> — AES/RC4/custom, decrittate a runtime</li>
+                </ul>
+            </div>
+
+            <h3>🔐 Controllare Packing/Compressione</h3>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">bash</span>
+                    <span class="os-badge os-both">Entrambi</span>
+                </div>
+                <pre><span class="cm"># Controlla se è UPX packed</span>
+<span class="prompt">$</span> strings challenge | grep -i "upx"
+<span class="output">UPX!
+$Info: This file is packed with the UPX executable packer</span>
+
+<span class="cm"># Unpack UPX</span>
+<span class="prompt">$</span> upx -d challenge -o challenge_unpacked
+
+<span class="cm"># Se UPX è stato modificato (anti-unpack), ripristina i magic bytes</span>
+<span class="cm"># Cerca "UPX!" nel binario e verifica che sia intatto</span>
+<span class="prompt">$</span> xxd challenge | grep "UPX"
+
+<span class="cm"># Detect It Easy (DIE) da command line</span>
+<span class="prompt">$</span> diec challenge
+<span class="output">Packer: UPX 3.96
+Compiler: GCC 11.2.0
+Linker: GNU ld 2.38</span>
+
+<span class="cm"># Entropia delle sezioni (alta = compresso/criptato)</span>
+<span class="prompt">$</span> rabin2 -S challenge   <span class="cm"># radare2</span>
+<span class="cm"># Entropia > 7.0 = probabilmente packed</span></pre>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case: UPX con Magic Bytes Corrotti</div>
+                <p>Alcuni autori corrompono i magic bytes <span class="inline-code">UPX!</span> nel binario per impedire <span class="inline-code">upx -d</span>. Soluzione:</p>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Python</span></div>
+                    <pre><span class="cm"># Ripristina i magic bytes UPX</span>
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"challenge"</span>, <span class="str">"rb"</span>) <span class="kw">as</span> f:
+    data = f.read()
+
+<span class="cm"># I magic bytes originali sono "UPX!" (0x55505821)</span>
+<span class="cm"># Cerca varianti corrotte comuni</span>
+corrupted = [<span class="str">b"UPX\x00"</span>, <span class="str">b"upx!"</span>, <span class="str">b"AAA!"</span>, <span class="str">b"\x00PX!"</span>]
+<span class="kw">for</span> bad <span class="kw">in</span> corrupted:
+    data = data.replace(bad, <span class="str">b"UPX!"</span>)
+
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"challenge_fixed"</span>, <span class="str">"wb"</span>) <span class="kw">as</span> f:
+    f.write(data)</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 4 ========== -->
+        <section id="sezione4" class="section">
+            <h2 class="section-title"><span class="icon">🧩</span> 4. Analisi Statica</h2>
+
+            <h3>🔬 Disassembly con objdump / radare2</h3>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">bash</span>
+                    <span class="os-badge os-linux">Linux</span>
+                </div>
+                <pre><span class="cm"># Disassembla tutto con objdump</span>
+<span class="prompt">$</span> objdump -d challenge | less
+
+<span class="cm"># Solo la funzione main</span>
+<span class="prompt">$</span> objdump -d challenge | grep -A 50 "&lt;main&gt;:"
+
+<span class="cm"># Con syntax Intel (più leggibile)</span>
+<span class="prompt">$</span> objdump -d -M intel challenge
+
+<span class="cm"># Mostra anche la sezione .rodata (stringhe costanti)</span>
+<span class="prompt">$</span> objdump -s -j .rodata challenge
+
+<span class="cm"># Mostra sezione .data (variabili globali inizializzate)</span>
+<span class="prompt">$</span> objdump -s -j .data challenge
+
+<span class="cm"># Mostra tabella dei simboli</span>
+<span class="prompt">$</span> objdump -t challenge | grep -i "flag\|check\|verify\|password"
+<span class="prompt">$</span> nm challenge | grep -i "flag\|check\|pass"
+
+<span class="cm"># Con radare2 (molto più potente)</span>
+<span class="prompt">$</span> r2 -A challenge
+<span class="prompt">[0x004010a0]></span> afl                  <span class="cm"># lista funzioni</span>
+<span class="prompt">[0x004010a0]></span> pdf @main            <span class="cm"># disassembla main</span>
+<span class="prompt">[0x004010a0]></span> pdf @sym.check_flag  <span class="cm"># disassembla check_flag</span>
+<span class="prompt">[0x004010a0]></span> iz                   <span class="cm"># stringhe in sezione data</span>
+<span class="prompt">[0x004010a0]></span> izz                  <span class="cm"># tutte le stringhe ovunque</span>
+<span class="prompt">[0x004010a0]></span> axt @str.flag        <span class="cm"># xref alla stringa "flag"</span>
+<span class="prompt">[0x004010a0]></span> VV @main             <span class="cm"># grafo visuale</span></pre>
+            </div>
+
+            <h3>🏗️ Ghidra — Decompilazione</h3>
+            <p>Ghidra trasforma assembly in pseudo-C. Ecco come usarlo efficacemente:</p>
+
+            <ol class="step-list">
+                <li>Apri Ghidra → Crea progetto → Importa binario → "Analyze" con tutte le opzioni default</li>
+                <li>Vai su <strong>Symbol Tree → Functions → main</strong> (o cerca con <span class="inline-code">Ctrl+E</span>)</li>
+                <li>Leggi il decompilato nella finestra a destra. <strong>Rinomina variabili</strong> (tasto <span class="inline-code">L</span>) per capire il codice</li>
+                <li>Cerca i <strong>cross-reference</strong> (tasto <span class="inline-code">X</span>) per seguire dove vengono usate le stringhe/funzioni</li>
+                <li>Cambia i tipi delle variabili (<span class="inline-code">Ctrl+L</span>) se Ghidra sbaglia (es. char[] vs int)</li>
+            </ol>
+
+            <div class="example-scenario">
+                <h4>📋 Esempio: Decompilato Ghidra di una validazione flag</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">C (Ghidra Decompiled)</span></div>
+                    <pre><span class="cm">// Ghidra mostra qualcosa come questo:</span>
+<span class="kw">void</span> <span class="fn">check_password</span>(<span class="kw">char</span> *<span class="var">user_input</span>) {
+    <span class="kw">char</span> <span class="var">encoded</span>[<span class="num">32</span>];
+    <span class="kw">char</span> <span class="var">expected</span>[] = {
+        <span class="num">0x1a</span>, <span class="num">0x0b</span>, <span class="num">0x1d</span>, <span class="num">0x15</span>, <span class="num">0x3b</span>, 
+        <span class="num">0x44</span>, <span class="num">0x17</span>, <span class="num">0x49</span>, <span class="num">0x4a</span>, <span class="num">0x00</span>
+    };
+    <span class="kw">int</span> <span class="var">key</span> = <span class="num">0x7d</span>;
+    
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> < <span class="fn">strlen</span>(<span class="var">user_input</span>); <span class="var">i</span>++) {
+        <span class="var">encoded</span>[<span class="var">i</span>] = <span class="var">user_input</span>[<span class="var">i</span>] ^ <span class="var">key</span>;  <span class="cm">// XOR encoding!</span>
+    }
+    
+    <span class="kw">if</span> (<span class="fn">memcmp</span>(<span class="var">encoded</span>, <span class="var">expected</span>, <span class="num">9</span>) == <span class="num">0</span>) {
+        <span class="fn">puts</span>(<span class="str">"Correct! That's the flag!"</span>);
+    } <span class="kw">else</span> {
+        <span class="fn">puts</span>(<span class="str">"Wrong!"</span>);
+    }
+}
+
+<span class="cm">// SOLUZIONE: XOR expected con key per ottenere l'input originale</span>
+<span class="cm">// 0x1a ^ 0x7d = 0x67 = 'g'</span>
+<span class="cm">// 0x0b ^ 0x7d = 0x76 = 'v'</span>
+<span class="cm">// ... e così via</span></pre>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Python — Solve</span><span class="os-badge os-python">Python</span></div>
+                    <pre><span class="var">expected</span> = [<span class="num">0x1a</span>, <span class="num">0x0b</span>, <span class="num">0x1d</span>, <span class="num">0x15</span>, <span class="num">0x3b</span>, <span class="num">0x44</span>, <span class="num">0x17</span>, <span class="num">0x49</span>, <span class="num">0x4a</span>]
+<span class="var">key</span> = <span class="num">0x7d</span>
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(b ^ <span class="var">key</span>) <span class="kw">for</span> b <span class="kw">in</span> <span class="var">expected</span>)
+<span class="fn">print</span>(<span class="var">flag</span>)  <span class="cm"># flag{...}</span></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 5 ========== -->
+        <section id="sezione5" class="section">
+            <h2 class="section-title"><span class="icon">🐛</span> 5. Analisi Dinamica & Debug</h2>
+
+            <h3>🐧 GDB (Linux) — Comandi Essenziali</h3>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">GDB + GEF/pwndbg</span>
+                    <span class="os-badge os-gdb">GDB</span>
+                </div>
+                <pre><span class="cm"># Avvia con GDB</span>
+<span class="prompt">$</span> gdb ./challenge
+
+<span class="cm"># ===== BREAKPOINTS =====</span>
+<span class="prompt">gef></span> b main                      <span class="cm"># breakpoint su main</span>
+<span class="prompt">gef></span> b *0x401234                  <span class="cm"># breakpoint su indirizzo</span>
+<span class="prompt">gef></span> b check_flag                 <span class="cm"># breakpoint su funzione</span>
+<span class="prompt">gef></span> b *main+42                   <span class="cm"># offset da main</span>
+<span class="prompt">gef></span> info breakpoints             <span class="cm"># lista breakpoints</span>
+<span class="prompt">gef></span> delete 2                     <span class="cm"># elimina breakpoint #2</span>
+
+<span class="cm"># ===== ESECUZIONE =====</span>
+<span class="prompt">gef></span> r                            <span class="cm"># run</span>
+<span class="prompt">gef></span> r <<< "input_test"           <span class="cm"># run con input</span>
+<span class="prompt">gef></span> r < input.txt                <span class="cm"># run con file input</span>
+<span class="prompt">gef></span> c                            <span class="cm"># continue dopo break</span>
+<span class="prompt">gef></span> ni                           <span class="cm"># next instruction (step over)</span>
+<span class="prompt">gef></span> si                           <span class="cm"># step into</span>
+<span class="prompt">gef></span> finish                       <span class="cm"># esegui fino a ret</span>
+
+<span class="cm"># ===== REGISTRI =====</span>
+<span class="prompt">gef></span> info registers               <span class="cm"># tutti i registri</span>
+<span class="prompt">gef></span> p $rax                       <span class="cm"># valore di RAX</span>
+<span class="prompt">gef></span> p/x $rax                     <span class="cm"># in hex</span>
+<span class="prompt">gef></span> p/s $rdi                     <span class="cm"># come stringa</span>
+<span class="prompt">gef></span> p/d $rax                     <span class="cm"># decimale</span>
+<span class="prompt">gef></span> set $rax = 0                 <span class="cm"># MODIFICA registro!</span>
+<span class="prompt">gef></span> set $eflags |= (1 << 6)      <span class="cm"># Setta Zero Flag</span>
+
+<span class="cm"># ===== MEMORIA =====</span>
+<span class="prompt">gef></span> x/20x $rsp                   <span class="cm"># 20 words hex dallo stack</span>
+<span class="prompt">gef></span> x/s 0x404060                 <span class="cm"># leggi stringa a indirizzo</span>
+<span class="prompt">gef></span> x/10i $rip                   <span class="cm"># prossime 10 istruzioni</span>
+<span class="prompt">gef></span> x/32bx $rbp-0x30             <span class="cm"># 32 byte dalla variabile locale</span>
+<span class="prompt">gef></span> x/10wx 0x404000              <span class="cm"># 10 DWORD da indirizzo</span>
+<span class="prompt">gef></span> find 0x400000, 0x500000, "flag"  <span class="cm"># cerca stringa in range</span>
+
+<span class="cm"># ===== ESAMINARE VARIABILI =====</span>
+<span class="prompt">gef></span> p (char*)($rbp-0x20)         <span class="cm"># variabile locale come stringa</span>
+<span class="prompt">gef></span> x/s $rbp-0x20                <span class="cm"># stessa cosa, diversa sintassi</span>
+<span class="prompt">gef></span> p *(int*)($rbp-0x4)          <span class="cm"># variabile locale come int</span>
+
+<span class="cm"># ===== STACK =====</span>
+<span class="prompt">gef></span> bt                           <span class="cm"># backtrace (call stack)</span>
+<span class="prompt">gef></span> frame 2                      <span class="cm"># vai al frame 2</span>
+<span class="prompt">gef></span> info locals                  <span class="cm"># variabili locali (se simboli)</span>
+<span class="prompt">gef></span> info args                    <span class="cm"># argomenti funzione</span>
+
+<span class="cm"># ===== PATCHING A RUNTIME =====</span>
+<span class="prompt">gef></span> set *(char*)0x404060 = 'A'   <span class="cm"># cambia un byte</span>
+<span class="prompt">gef></span> set {int}0x404060 = 1337     <span class="cm"># cambia un int</span>
+<span class="prompt">gef></span> set *(char**)($rbp-0x20) = "hacked" <span class="cm"># sovrascrivi stringa</span>
+
+<span class="cm"># ===== TRUCCO: SALTARE UN CHECK =====</span>
+<span class="cm"># Se sei su un JNE/JE che controlla la password:</span>
+<span class="prompt">gef></span> set $eflags ^= (1 << 6)      <span class="cm"># Flip Zero Flag</span>
+<span class="cm"># oppure</span>
+<span class="prompt">gef></span> set $rip = 0x401300          <span class="cm"># Salta a un altro indirizzo</span>
+
+<span class="cm"># ===== GEF SPECIFICI =====</span>
+<span class="prompt">gef></span> heap chunks                  <span class="cm"># mostra chunks heap</span>
+<span class="prompt">gef></span> vmmap                        <span class="cm"># memory map</span>
+<span class="prompt">gef></span> search-pattern "flag{"       <span class="cm"># cerca pattern in memoria</span>
+<span class="prompt">gef></span> telescope $rsp 20            <span class="cm"># vista "telescopica" stack</span></pre>
+            </div>
+
+            <h3>🪟 x64dbg (Windows) — Comandi & Azioni</h3>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">x64dbg</span>
+                    <span class="os-badge os-windows">Windows</span>
+                </div>
+                <pre><span class="cm"># ===== NAVIGAZIONE =====</span>
+Ctrl+G          → Vai a indirizzo/simbolo
+Ctrl+F          → Cerca pattern di byte
+Ctrl+B          → Cerca sequenza di byte
+F2              → Toggle breakpoint
+F7              → Step into
+F8              → Step over
+F9              → Run/Continue
+Ctrl+F9         → Execute till return
+
+<span class="cm"># ===== COMMAND BAR (in basso) =====</span>
+bp 0x401000                    <span class="cm">// breakpoint</span>
+bph 0x404060, r, 4             <span class="cm">// hardware breakpoint read 4 byte</span>
+bpm 0x404060, 0, rw            <span class="cm">// memory breakpoint read/write</span>
+
+<span class="cm"># ===== CERCARE STRINGHE =====</span>
+<span class="cm">Right click nel disassembly → Search for → All referenced strings</span>
+<span class="cm">Nella tab Stringhe: Ctrl+F → "flag" o "password"</span>
+
+<span class="cm"># ===== CERCARE COSTANTI =====</span>
+<span class="cm">Right click → Search for → Constant → 0xDEADBEEF</span>
+
+<span class="cm"># ===== MODIFICARE REGISTRI =====</span>
+<span class="cm">Doppio click sul valore del registro nel pannello registri</span>
+<span class="cm">Oppure nella command bar:</span>
+rax=0
+ZF=1                           <span class="cm">// Setta Zero Flag</span>
+rip=0x401300                   <span class="cm">// Salta a indirizzo</span>
+
+<span class="cm"># ===== DUMP MEMORIA =====</span>
+<span class="cm">Follow in Dump → segui indirizzo nel dump hex</span>
+<span class="cm">Ctrl+D → vai a indirizzo nel dump</span>
+
+<span class="cm"># ===== PATCH =====</span>
+<span class="cm">Seleziona istruzione → Spazio → Modifica</span>
+<span class="cm">Esempio: cambia JNE in JE (74 vs 75)</span>
+<span class="cm">File → Patch File per salvare</span>
+
+<span class="cm"># ===== TRACE =====</span>
+<span class="cm">Trace Into (Ctrl+F11) → logga ogni istruzione</span>
+<span class="cm">Trace Over (Ctrl+F12) → logga senza entrare in call</span>
+
+<span class="cm"># ===== CONDITIONAL BREAKPOINTS =====</span>
+<span class="cm">Breakpoint → Edit → Condition:</span>
+eax==0x41                      <span class="cm">// break solo se EAX == 'A'</span>
+[esp]==0xDEADBEEF              <span class="cm">// break su valore stack</span>
+byte:[0x404060]==0x66           <span class="cm">// break se byte a indirizzo == 'f'</span></pre>
+            </div>
+
+            <h3>🔎 ltrace / strace (Linux) — Tracing veloce</h3>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">bash</span>
+                    <span class="os-badge os-linux">Linux</span>
+                </div>
+                <pre><span class="cm"># ltrace: intercetta chiamate a librerie (strcmp, printf, ecc.)</span>
+<span class="prompt">$</span> ltrace ./challenge
+<span class="output">printf("Enter password: ")
+fgets("test\n", 100, stdin)
+strcmp("test", "s3cr3t_fl4g")         <span class="cm">← FLAG TROVATA!</span>
+puts("Wrong!")
+= 7</span>
+
+<span class="cm"># ltrace con input</span>
+<span class="prompt">$</span> echo "test" | ltrace ./challenge
+
+<span class="cm"># strace: intercetta system calls</span>
+<span class="prompt">$</span> strace ./challenge
+<span class="output">read(0, "test\n", 1024)
+write(1, "Wrong!\n", 7)</span>
+
+<span class="cm"># Filtra solo open/read (cerca file nascosti)</span>
+<span class="prompt">$</span> strace -e trace=open,openat,read ./challenge 2>&1 | grep -v "lib"
+<span class="output">openat(AT_FDCWD, "/tmp/.secret_key", O_RDONLY)  <span class="cm">← File nascosto!</span></span>
+
+<span class="cm"># strace con follow forks</span>
+<span class="prompt">$</span> strace -f ./challenge
+
+<span class="cm"># Combinazione letale per challenge facili:</span>
+<span class="prompt">$</span> echo "AAAA" | ltrace ./challenge 2>&1 | grep -E "strcmp|strncmp|memcmp"
+<span class="output">strcmp("AAAA", "flag{easy_peasy}")     <span class="cm">← BOOM!</span></span></pre>
+            </div>
+
+            <div class="card tip">
+                <div class="card-header">💡 Trucco velocissimo</div>
+                <p>Molte challenge CTF entry-level usano <span class="inline-code">strcmp</span> diretto. <strong>ltrace</strong> lo rivela immediatamente senza bisogno di disassemblare nulla. Provalo SEMPRE per primo!</p>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 6 ========== -->
+        <section id="sezione6" class="section">
+            <h2 class="section-title"><span class="icon">🔎</span> 6. Cercare Variabili & Stringhe nel Binario</h2>
+
+            <h3>📍 Dove si trovano le variabili?</h3>
+
+            <table>
+                <tr>
+                    <th>Tipo di variabile</th>
+                    <th>Sezione</th>
+                    <th>Come trovarla</th>
+                </tr>
+                <tr>
+                    <td>Globale inizializzata</td>
+                    <td><span class="inline-code">.data</span></td>
+                    <td><span class="inline-code">objdump -s -j .data</span></td>
+                </tr>
+                <tr>
+                    <td>Globale non inizializzata</td>
+                    <td><span class="inline-code">.bss</span></td>
+                    <td>Zero a runtime, cerca riferimenti nel codice</td>
+                </tr>
+                <tr>
+                    <td>Costante / Stringa literal</td>
+                    <td><span class="inline-code">.rodata</span></td>
+                    <td><span class="inline-code">objdump -s -j .rodata</span> o <span class="inline-code">strings</span></td>
+                </tr>
+                <tr>
+                    <td>Locale (stack)</td>
+                    <td>Stack frame</td>
+                    <td><span class="inline-code">[rbp-offset]</span> nel disassembly</td>
+                </tr>
+                <tr>
+                    <td>Heap (malloc)</td>
+                    <td>Heap</td>
+                    <td>Segui il ritorno di <span class="inline-code">malloc</span> con il debugger</td>
+                </tr>
+            </table>
+
+            <h3>🗺️ Cercare variabili specifiche</h3>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">bash + GDB</span>
+                    <span class="os-badge os-linux">Linux</span>
+                </div>
+                <pre><span class="cm"># ===== TROVARE VARIABILI GLOBALI =====</span>
+
+<span class="cm"># Lista simboli (variabili e funzioni esportate)</span>
+<span class="prompt">$</span> nm challenge | grep -i "flag\|key\|pass\|secret"
+<span class="output">0000000000404060 D secret_key
+0000000000404080 B flag_buffer</span>
+
+<span class="cm"># 'D' = .data (inizializzata), 'B' = .bss, 'T' = .text (funzione)</span>
+<span class="cm"># 'R' = .rodata (read-only)</span>
+
+<span class="cm"># Leggi il valore di una variabile globale</span>
+<span class="prompt">$</span> objdump -s -j .data challenge | grep -A5 "4060"
+<span class="output"> 404060 73336372 33745f6b 33790000 00000000  s3cr3t_k3y......</span>
+
+<span class="cm"># In GDB a runtime:</span>
+<span class="prompt">gef></span> x/s &secret_key
+<span class="output">0x404060: "s3cr3t_k3y"</span>
+
+<span class="cm"># ===== TROVARE VARIABILI LOCALI (STACK) =====</span>
+
+<span class="cm"># In Ghidra: guarda il pannello "Variables" nella funzione</span>
+<span class="cm"># Le variabili locali sono a [RBP-offset]</span>
+
+<span class="cm"># In GDB, breakpoint DOPO che sono state assegnate:</span>
+<span class="prompt">gef></span> b *check_password+50
+<span class="prompt">gef></span> r
+<span class="prompt">gef></span> x/s $rbp-0x40          <span class="cm"># stringa locale</span>
+<span class="prompt">gef></span> x/wx $rbp-0x4          <span class="cm"># int locale</span>
+<span class="prompt">gef></span> x/32bx $rbp-0x40       <span class="cm"># dump 32 byte raw</span>
+
+<span class="cm"># ===== CERCARE VALORI IN TUTTA LA MEMORIA =====</span>
+
+<span class="cm"># In GDB (con GEF):</span>
+<span class="prompt">gef></span> search-pattern "flag{"
+<span class="output">[+] Found at: 0x7fffffffde10 → stack
+[+] Found at: 0x404080 → .bss</span>
+
+<span class="cm"># In GDB vanilla:</span>
+<span class="prompt">gef></span> find /b 0x400000, 0x500000, 0x66, 0x6c, 0x61, 0x67
+<span class="cm"># cerca "flag" in hex in tutto il range .text/.data</span>
+
+<span class="cm"># ===== WATCHPOINTS: MONITORARE UNA VARIABILE =====</span>
+
+<span class="cm"># Ferma l'esecuzione quando una variabile cambia valore!</span>
+<span class="prompt">gef></span> watch *(int*)0x404060         <span class="cm"># break su scrittura</span>
+<span class="prompt">gef></span> rwatch *(int*)0x404060        <span class="cm"># break su lettura</span>
+<span class="prompt">gef></span> awatch *(int*)0x404060        <span class="cm"># break su lettura O scrittura</span>
+
+<span class="cm"># Esempio pratico: monitora il buffer della flag</span>
+<span class="prompt">gef></span> watch *0x404080
+<span class="prompt">gef></span> r
+<span class="output">Watchpoint hit: Old value = 0x0, New value = 0x67616c66
+0x401234 in decrypt_flag()</span>
+<span class="cm"># Ora sappiamo DOVE e QUANDO la flag viene scritta!</span></pre>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">x64dbg / WinDbg</span>
+                    <span class="os-badge os-windows">Windows</span>
+                </div>
+                <pre><span class="cm"># ===== x64dbg =====</span>
+
+<span class="cm"># Cercare stringhe: Right Click → Search for → All referenced strings</span>
+<span class="cm"># Cercare costanti: Right Click → Search for → Constants</span>
+
+<span class="cm"># Hardware Breakpoint su variabile (equivalente di watchpoint)</span>
+<span class="cm"># Right Click su indirizzo → Breakpoint → Hardware, Write, DWORD</span>
+<span class="cm"># Oppure command bar:</span>
+bph 0x404060, w, 4    <span class="cm">// break su scrittura a 0x404060, 4 byte</span>
+bph 0x404060, r, 1    <span class="cm">// break su lettura, 1 byte</span>
+
+<span class="cm"># Seguire un indirizzo nel dump:</span>
+<span class="cm"># Right Click su registro/valore → Follow in Dump</span>
+
+<span class="cm"># Cercare byte pattern nel dump:</span>
+<span class="cm"># Ctrl+B nel Memory Dump → inserisci pattern hex</span>
+<span class="cm"># Es: 66 6C 61 67 7B  (cerca "flag{")</span>
+
+<span class="cm"># ===== WinDbg =====</span>
+<span class="prompt">0:000></span> s -a 0x00400000 L0x100000 "flag{"   <span class="cm">// cerca ASCII</span>
+<span class="prompt">0:000></span> s -u 0x00400000 L0x100000 "flag{"   <span class="cm">// cerca Unicode</span>
+<span class="prompt">0:000></span> da 0x404060                          <span class="cm">// dump ASCII string</span>
+<span class="prompt">0:000></span> db 0x404060 L20                      <span class="cm">// dump 0x20 byte</span>
+<span class="prompt">0:000></span> ba w4 0x404060                       <span class="cm">// break on write 4 byte</span>
+<span class="prompt">0:000></span> ba r1 0x404060                       <span class="cm">// break on read 1 byte</span>
+<span class="prompt">0:000></span> dd 0x404060 L4                       <span class="cm">// dump DWORD</span>
+<span class="prompt">0:000></span> dps @rsp L10                         <span class="cm">// dump stack con simboli</span></pre>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 7 ========== -->
+        <section id="sezione7" class="section">
+            <h2 class="section-title"><span class="icon">💀</span> 7. Variabili Corrotte & Tecniche Anti-RE</h2>
+
+            <h3>🧪 Variabili corrotte / offuscate</h3>
+            <p>Nelle CTF, le variabili che contengono la flag o la chiave sono spesso intenzionalmente offuscate. Ecco i pattern più comuni:</p>
+
+            <h4>7.1 — XOR Encoding <span class="edge-badge">MOLTO COMUNE</span></h4>
+            <div class="example-scenario">
+                <h4>📋 Scenario: Array XOR-encoded</h4>
+                <p>Nel disassembly vedi un array di byte apparentemente random e un loop XOR:</p>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Assembly (x86-64)</span></div>
+                    <pre><span class="cm">; Array "corrotto" in .rodata</span>
+<span class="addr">0x402000</span>: <span class="num">0x35 0x21 0x20 0x36 0x68 0x14 0x16 0x47</span>
+
+<span class="cm">; Loop di decodifica in check_flag</span>
+<span class="fn">check_flag</span>:
+    <span class="kw">lea</span>    <span class="reg">rsi</span>, [<span class="addr">0x402000</span>]    <span class="cm">; punta all'array encoded</span>
+    <span class="kw">mov</span>    <span class="reg">ecx</span>, <span class="num">8</span>              <span class="cm">; lunghezza</span>
+    <span class="kw">xor</span>    <span class="reg">edx</span>, <span class="reg">edx</span>            <span class="cm">; i = 0</span>
+.<span class="fn">loop</span>:
+    <span class="kw">movzx</span>  <span class="reg">eax</span>, <span class="kw">byte</span> [<span class="reg">rdi</span>+<span class="reg">rdx</span>] <span class="cm">; input[i]</span>
+    <span class="kw">xor</span>    <span class="reg">al</span>, <span class="num">0x53</span>             <span class="cm">; XOR con chiave 0x53</span>
+    <span class="kw">cmp</span>    <span class="reg">al</span>, [<span class="reg">rsi</span>+<span class="reg">rdx</span>]       <span class="cm">; confronta con expected</span>
+    <span class="kw">jne</span>    .<span class="fn">fail</span>
+    <span class="kw">inc</span>    <span class="reg">edx</span>
+    <span class="kw">cmp</span>    <span class="reg">edx</span>, <span class="reg">ecx</span>
+    <span class="kw">jl</span>     .<span class="fn">loop</span></pre>
+                </div>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Python — Decode</span><span class="os-badge os-python">Python</span></div>
+                    <pre><span class="cm"># Il check è: input[i] ^ 0x53 == expected[i]</span>
+<span class="cm"># Quindi: input[i] = expected[i] ^ 0x53</span>
+
+<span class="var">expected</span> = [<span class="num">0x35</span>, <span class="num">0x21</span>, <span class="num">0x20</span>, <span class="num">0x36</span>, <span class="num">0x68</span>, <span class="num">0x14</span>, <span class="num">0x16</span>, <span class="num">0x47</span>]
+<span class="var">key</span> = <span class="num">0x53</span>
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(b ^ <span class="var">key</span>) <span class="kw">for</span> b <span class="kw">in</span> <span class="var">expected</span>)
+<span class="fn">print</span>(<span class="var">flag</span>)  <span class="cm"># "flag{RE}"</span></pre>
+                </div>
+            </div>
+
+            <h4>7.2 — Stack Strings (costruite a runtime) <span class="edge-badge">COMUNE</span></h4>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Assembly</span></div>
+                <pre><span class="cm">; La flag viene costruita sullo stack un byte alla volta</span>
+<span class="cm">; strings NON la troverà!</span>
+<span class="kw">mov</span>    <span class="kw">byte</span> [<span class="reg">rbp</span>-<span class="num">0x20</span>], <span class="num">0x66</span>   <span class="cm">; 'f'</span>
+<span class="kw">mov</span>    <span class="kw">byte</span> [<span class="reg">rbp</span>-<span class="num">0x1f</span>], <span class="num">0x6c</span>   <span class="cm">; 'l'</span>
+<span class="kw">mov</span>    <span class="kw">byte</span> [<span class="reg">rbp</span>-<span class="num">0x1e</span>], <span class="num">0x61</span>   <span class="cm">; 'a'</span>
+<span class="kw">mov</span>    <span class="kw">byte</span> [<span class="reg">rbp</span>-<span class="num">0x1d</span>], <span class="num">0x67</span>   <span class="cm">; 'g'</span>
+<span class="kw">mov</span>    <span class="kw">byte</span> [<span class="reg">rbp</span>-<span class="num">0x1c</span>], <span class="num">0x7b</span>   <span class="cm">; '{'</span>
+<span class="cm">; ... ecc</span>
+
+<span class="cm">; Soluzione: converti i byte hex in ASCII</span></pre>
+            </div>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Python — Decodifica stack strings</span><span class="os-badge os-python">Python</span></div>
+                <pre><span class="cm"># Estrai i byte dal disassembly</span>
+<span class="var">bytes_list</span> = [<span class="num">0x66</span>, <span class="num">0x6c</span>, <span class="num">0x61</span>, <span class="num">0x67</span>, <span class="num">0x7b</span>, <span class="num">0x73</span>, <span class="num">0x74</span>, <span class="num">0x61</span>, <span class="num">0x63</span>, <span class="num">0x6b</span>, <span class="num">0x7d</span>]
+<span class="fn">print</span>(<span class="fn">bytes</span>(<span class="var">bytes_list</span>).<span class="fn">decode</span>())  <span class="cm"># "flag{stack}"</span>
+
+<span class="cm"># Oppure se sono DWORD (mov dword [rbp-0x20], 0x67616c66)</span>
+<span class="kw">import</span> struct
+<span class="var">dwords</span> = [<span class="num">0x67616c66</span>, <span class="num">0x6174737b</span>, <span class="num">0x7d6b63</span>]
+<span class="var">result</span> = <span class="str">b""</span>.<span class="fn">join</span>(struct.<span class="fn">pack</span>(<span class="str">"&lt;I"</span>, d) <span class="kw">for</span> d <span class="kw">in</span> <span class="var">dwords</span>)
+<span class="fn">print</span>(<span class="var">result</span>)  <span class="cm"># b'flag{stack}\x00'</span></pre>
+            </div>
+
+            <h4>7.3 — Variabili con nome fuorviante <span class="edge-badge">INGANNO</span></h4>
+            <div class="card warning">
+                <div class="card-header">⚠️ Trappola comune</div>
+                <p>L'autore può mettere variabili con nomi fuorvianti:</p>
+                <ul>
+                    <li><span class="inline-code">char* real_flag = "NOT_THE_FLAG";</span> — è un decoy!</li>
+                    <li><span class="inline-code">char* error_msg = "flag{real_flag_here}";</span> — nascosta in un messaggio d'errore</li>
+                    <li>La vera flag può essere calcolata dinamicamente e mai salvata in una variabile</li>
+                </ul>
+            </div>
+
+            <h4>7.4 — Confronto char-by-char con early exit <span class="edge-badge">TIMING ATTACK</span></h4>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">C (pattern nel decompilato)</span></div>
+                <pre><span class="cm">// Confronto vulnerabile a timing attack</span>
+<span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> < <span class="fn">strlen</span>(<span class="var">flag</span>); <span class="var">i</span>++) {
+    <span class="kw">if</span> (<span class="var">input</span>[<span class="var">i</span>] != <span class="var">flag</span>[<span class="var">i</span>]) {
+        <span class="fn">printf</span>(<span class="str">"Wrong at position %d\n"</span>, <span class="var">i</span>);  <span class="cm">// INFO LEAK!</span>
+        <span class="kw">return</span> <span class="num">0</span>;
+    }
+}
+
+<span class="cm">// Strategia: prova ogni carattere, quello giusto va più avanti</span>
+<span class="cm">// In GDB: breakpoint sul confronto e leggi flag[i] dal registro</span></pre>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="lang">GDB — Leggere il confronto char-by-char</span><span class="os-badge os-gdb">GDB</span></div>
+                <pre><span class="cm"># Metti breakpoint sull'istruzione CMP dentro il loop</span>
+<span class="prompt">gef></span> b *0x40125a              <span class="cm"># sull'istruzione CMP al, [...]</span>
+<span class="prompt">gef></span> r <<< "AAAAAAAAAAAAAAAA"
+<span class="cm"># Ad ogni hit del breakpoint, leggi il carattere atteso:</span>
+<span class="prompt">gef></span> p/c $al                  <span class="cm"># il tuo input</span>
+<span class="output">$1 = 65 'A'</span>
+<span class="prompt">gef></span> x/1cb $rsi+$rdx          <span class="cm"># il carattere atteso</span>
+<span class="output">0x402010: 102 'f'</span>
+<span class="prompt">gef></span> c                        <span class="cm"># continua al prossimo</span>
+<span class="cm"># Ripeti per ogni carattere → ricostruisci la flag</span>
+
+<span class="cm"># TRUCCO: script GDB per automatizzare</span>
+<span class="prompt">gef></span> b *0x40125a
+<span class="prompt">gef></span> commands
+> p/c *(char*)($rsi+$rdx)
+> c
+> end
+<span class="prompt">gef></span> r <<< "AAAAAAAAAAAAAAAAAAA"
+<span class="cm"># Stampa tutti i caratteri attesi automaticamente!</span></pre>
+            </div>
+
+            <h4>7.5 — Array globali modificati a runtime</h4>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Scenario</span></div>
+                <pre><span class="cm">// L'array in .data contiene dati "corrotti"</span>
+<span class="cm">// Una funzione init() li modifica PRIMA del main()</span>
+
+<span class="cm">// In .init_array o nel costruttore C++:</span>
+<span class="kw">__attribute__</span>((<span class="fn">constructor</span>)) <span class="kw">void</span> <span class="fn">setup</span>() {
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> < <span class="num">32</span>; <span class="var">i</span>++)
+        <span class="var">secret</span>[<span class="var">i</span>] ^= <span class="num">0xAA</span>;  <span class="cm">// deoffusca a runtime</span>
+}
+
+<span class="cm">// Se leggi .data con objdump vedrai dati sbagliati!</span>
+<span class="cm">// Devi leggere DOPO che init() è stata eseguita</span></pre>
+            </div>
+            <div class="card tip">
+                <div class="card-header">💡 Soluzione</div>
+                <p>In GDB, metti breakpoint su <span class="inline-code">main</span> (che viene chiamato <strong>dopo</strong> i costruttori), poi leggi la variabile. Oppure cerca <span class="inline-code">.init_array</span> nel binario:</p>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="prompt">$</span> objdump -s -j .init_array challenge
+<span class="prompt">$</span> readelf -S challenge | grep init</pre>
+                </div>
+            </div>
+
+            <h3>🛡️ Tecniche Anti-Reverse Engineering</h3>
+
+            <table>
+                <tr>
+                    <th>Tecnica</th>
+                    <th>Come riconoscerla</th>
+                    <th>Come bypassarla</th>
+                </tr>
+                <tr>
+                    <td><strong>ptrace anti-debug</strong></td>
+                    <td><span class="inline-code">ptrace(PTRACE_TRACEME)</span> che fallisce sotto debugger</td>
+                    <td>Patch con NOP, o <span class="inline-code">catch syscall ptrace</span> in GDB</td>
+                </tr>
+                <tr>
+                    <td><strong>IsDebuggerPresent</strong></td>
+                    <td>Chiamata WinAPI in PE</td>
+                    <td>Patch, o set PEB.BeingDebugged=0 in x64dbg</td>
+                </tr>
+                <tr>
+                    <td><strong>Timing check</strong></td>
+                    <td><span class="inline-code">rdtsc</span> o <span class="inline-code">clock_gettime</span> con delta check</td>
+                    <td>Patch il confronto o NOP il check</td>
+                </tr>
+                <tr>
+                    <td><strong>Self-modifying code</strong></td>
+                    <td>Il codice si decripta a runtime</td>
+                    <td>Dumpa dopo la decifratura con debugger</td>
+                </tr>
+                <tr>
+                    <td><strong>Fork anti-debug</strong></td>
+                    <td><span class="inline-code">fork()</span> + il child fa il lavoro</td>
+                    <td><span class="inline-code">set follow-fork-mode child</span> in GDB</td>
+                </tr>
+                <tr>
+                    <td><strong>/proc/self/status</strong></td>
+                    <td>Legge TracerPid per detectare debugger</td>
+                    <td>Intercetta open() o patch</td>
+                </tr>
+                <tr>
+                    <td><strong>Signal handler</strong></td>
+                    <td><span class="inline-code">signal(SIGTRAP, handler)</span> — usa INT3 come logica</td>
+                    <td>Analisi statica del handler, o <span class="inline-code">handle SIGTRAP nostop</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Stripped binary</strong></td>
+                    <td>Nessun nome di funzione</td>
+                    <td>Cerca entry point, segui <span class="inline-code">__libc_start_main</span> → main</td>
+                </tr>
+            </table>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">Bypass Anti-Debug</span>
+                    <span class="os-badge os-both">GDB / x64dbg</span>
+                </div>
+                <pre><span class="cm"># ===== LINUX: Bypass ptrace =====</span>
+
+<span class="cm"># Metodo 1: Intercetta la syscall ptrace</span>
+<span class="prompt">gef></span> catch syscall ptrace
+<span class="prompt">gef></span> r
+<span class="cm"># Quando si ferma:</span>
+<span class="prompt">gef></span> set $rax = 0           <span class="cm"># fai credere che ptrace sia riuscita</span>
+<span class="prompt">gef></span> c
+
+<span class="cm"># Metodo 2: Usa LD_PRELOAD per hijackare ptrace</span>
+<span class="prompt">$</span> cat > anti_debug.c << 'EOF'
+long ptrace(int request, ...) { return 0; }
+EOF
+<span class="prompt">$</span> gcc -shared -o anti_debug.so anti_debug.c
+<span class="prompt">$</span> LD_PRELOAD=./anti_debug.so ./challenge
+
+<span class="cm"># Metodo 3: Patch il binario (NOP la call a ptrace)</span>
+<span class="cm"># In radare2:</span>
+<span class="prompt">$</span> r2 -w challenge
+<span class="prompt">[0x401000]></span> s sym.imp.ptrace      <span class="cm"># vai alla PLT di ptrace</span>
+<span class="prompt">[0x401000]></span> axt                   <span class="cm"># trova chi la chiama</span>
+<span class="prompt">[0x401000]></span> s 0x401234            <span class="cm"># vai alla CALL ptrace</span>
+<span class="prompt">[0x401234]></span> wx 9090909090         <span class="cm"># NOP (5 byte per una call)</span>
+
+<span class="cm"># ===== WINDOWS: Bypass IsDebuggerPresent =====</span>
+
+<span class="cm"># In x64dbg:</span>
+<span class="cm"># Plugins → ScyllaHide → attivalo (bypassa tutto automaticamente)</span>
+<span class="cm"># Oppure manualmente:</span>
+<span class="cm"># Breakpoint su IsDebuggerPresent, al ritorno set EAX=0</span>
+bp IsDebuggerPresent
+<span class="cm"># Quando breaka:</span>
+<span class="cm"># F8 fino a RET, poi:</span>
+eax=0
+
+<span class="cm"># Oppure modifica il PEB direttamente:</span>
+<span class="cm"># dump di GS:[60h] (PEB address in x64)</span>
+<span class="cm"># offset 2 = BeingDebugged, settalo a 0</span></pre>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 8 ========== -->
+        <section id="sezione8" class="section">
+            <h2 class="section-title"><span class="icon">🎯</span> 8. Pattern Comuni nelle CTF</h2>
+
+            <h3>Pattern 1: Confronto diretto <span class="difficulty diff-easy">Facile</span></h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">C (decompilato)</span></div>
+                <pre><span class="kw">if</span> (<span class="fn">strcmp</span>(<span class="var">input</span>, <span class="str">"flag{hardcoded}"</span>) == <span class="num">0</span>)
+    <span class="fn">printf</span>(<span class="str">"Correct!\n"</span>);
+
+<span class="cm">// Soluzione: strings o ltrace</span></pre>
+            </div>
+
+            <h3>Pattern 2: XOR con chiave singola <span class="difficulty diff-easy">Facile</span></h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">C → Python solve</span></div>
+                <pre><span class="cm">// C: input[i] ^ KEY == expected[i]</span>
+<span class="cm"># Python: </span>
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(e ^ <span class="var">KEY</span>) <span class="kw">for</span> e <span class="kw">in</span> <span class="var">expected</span>)</pre>
+            </div>
+
+            <h3>Pattern 3: XOR con chiave multi-byte <span class="difficulty diff-medium">Medio</span></h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Python</span><span class="os-badge os-python">Python</span></div>
+                <pre><span class="var">expected</span> = [<span class="num">0x35</span>, <span class="num">0x21</span>, <span class="num">0x20</span>, <span class="num">0x36</span>, <span class="num">0x68</span>, <span class="num">0x14</span>]
+<span class="var">key</span> = <span class="str">b"KEY"</span>
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(e ^ <span class="var">key</span>[i % <span class="fn">len</span>(<span class="var">key</span>)]) <span class="kw">for</span> i, e <span class="kw">in</span> <span class="fn">enumerate</span>(<span class="var">expected</span>))
+<span class="fn">print</span>(<span class="var">flag</span>)</pre>
+            </div>
+
+            <h3>Pattern 4: Custom encoding (add/sub/rot) <span class="difficulty diff-medium">Medio</span></h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">C → Python solve</span></div>
+                <pre><span class="cm">// C: encoded[i] = (input[i] + 5) % 256</span>
+<span class="cm"># Python (inverso):</span>
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>((e - <span class="num">5</span>) % <span class="num">256</span>) <span class="kw">for</span> e <span class="kw">in</span> <span class="var">expected</span>)
+
+<span class="cm">// C: encoded[i] = input[i] ^ (i * 3 + 7)</span>
+<span class="cm"># Python:</span>
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(e ^ (i * <span class="num">3</span> + <span class="num">7</span>)) <span class="kw">for</span> i, e <span class="kw">in</span> <span class="fn">enumerate</span>(<span class="var">expected</span>))
+
+<span class="cm">// C: encoded[i] = ((input[i] << 3) | (input[i] >> 5)) & 0xFF</span>
+<span class="cm"># Python (rotate right per invertire rotate left):</span>
+<span class="kw">def</span> <span class="fn">ror</span>(<span class="var">byte</span>, <span class="var">n</span>):
+    <span class="kw">return</span> ((<span class="var">byte</span> >> <span class="var">n</span>) | (<span class="var">byte</span> << (<span class="num">8</span> - <span class="var">n</span>))) & <span class="num">0xFF</span>
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(<span class="fn">ror</span>(e, <span class="num">3</span>)) <span class="kw">for</span> e <span class="kw">in</span> <span class="var">expected</span>)</pre>
+            </div>
+
+            <h3>Pattern 5: Matrice / Trasformazione lineare <span class="difficulty diff-hard">Difficile</span></h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Python con z3</span><span class="os-badge os-python">Python</span></div>
+                <pre><span class="cm"># Se la trasformazione è lineare (somme, xor, shift), usa z3!</span>
+<span class="kw">from</span> z3 <span class="kw">import</span> *
+
+<span class="var">s</span> = Solver()
+<span class="var">flag</span> = [BitVec(<span class="str">f'c{i}'</span>, <span class="num">8</span>) <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">20</span>)]
+
+<span class="cm"># Aggiungi i vincoli dal decompilato</span>
+<span class="var">s</span>.<span class="fn">add</span>(<span class="var">flag</span>[<span class="num">0</span>] ^ <span class="var">flag</span>[<span class="num">1</span>] == <span class="num">0x05</span>)
+<span class="var">s</span>.<span class="fn">add</span>(<span class="var">flag</span>[<span class="num">0</span>] + <span class="var">flag</span>[<span class="num">1</span>] == <span class="num">0xc9</span>)
+<span class="cm"># ... altri vincoli dal codice ...</span>
+
+<span class="cm"># Vincola a caratteri stampabili</span>
+<span class="kw">for</span> c <span class="kw">in</span> <span class="var">flag</span>:
+    <span class="var">s</span>.<span class="fn">add</span>(c >= <span class="num">0x20</span>, c <= <span class="num">0x7e</span>)
+
+<span class="kw">if</span> <span class="var">s</span>.<span class="fn">check</span>() == sat:
+    <span class="var">m</span> = <span class="var">s</span>.<span class="fn">model</span>()
+    <span class="fn">print</span>(<span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(<span class="var">m</span>[c].<span class="fn">as_long</span>()) <span class="kw">for</span> c <span class="kw">in</span> <span class="var">flag</span>))</pre>
+            </div>
+
+            <h3>Pattern 6: Lookup table / S-Box <span class="difficulty diff-medium">Medio</span></h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">C → Python</span></div>
+                <pre><span class="cm">// C: output[i] = sbox[input[i]]</span>
+<span class="cm">// Per invertire: costruisci la tabella inversa</span>
+
+<span class="cm"># Python:</span>
+<span class="var">sbox</span> = [<span class="num">0x63</span>, <span class="num">0x7c</span>, <span class="num">0x77</span>, ...]  <span class="cm"># 256 elementi</span>
+<span class="var">inv_sbox</span> = [<span class="num">0</span>] * <span class="num">256</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">256</span>):
+    <span class="var">inv_sbox</span>[<span class="var">sbox</span>[i]] = i
+
+<span class="var">flag</span> = <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(<span class="var">inv_sbox</span>[e]) <span class="kw">for</span> e <span class="kw">in</span> <span class="var">expected</span>)</pre>
+            </div>
+
+            <h3>Pattern 7: Check basato su hash <span class="difficulty diff-hard">Difficile</span></h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Approccio</span></div>
+                <pre><span class="cm">// C: if (custom_hash(input) == 0xDEADBEEF)</span>
+<span class="cm">// Non puoi invertire un hash! Strategie:</span>
+<span class="cm">//   1. Brute force (se input è corto)</span>
+<span class="cm">//   2. Symbolic execution con angr</span>
+<span class="cm">//   3. Se è un hash noto (CRC32, MD5), cerca online</span>
+
+<span class="cm"># Brute force con Python:</span>
+<span class="kw">import</span> itertools, string
+<span class="kw">for</span> attempt <span class="kw">in</span> itertools.<span class="fn">product</span>(string.printable, repeat=<span class="num">6</span>):
+    <span class="kw">if</span> <span class="fn">custom_hash</span>(<span class="str">""</span>.<span class="fn">join</span>(attempt)) == <span class="num">0xDEADBEEF</span>:
+        <span class="fn">print</span>(<span class="str">"Found:"</span>, <span class="str">""</span>.<span class="fn">join</span>(attempt))
+        <span class="kw">break</span></pre>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 9 ========== -->
+        <section id="sezione9" class="section">
+            <h2 class="section-title"><span class="icon">⚡</span> 9. Edge Cases & Trappole</h2>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 1: Endianness</div>
+                <p>Su architetture <strong>little-endian</strong> (x86/x64), i byte sono invertiti in memoria!</p>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Esempio</span></div>
+                    <pre><span class="cm">; Assembly:</span>
+<span class="kw">mov</span> <span class="kw">dword</span> [<span class="reg">rbp</span>-<span class="num">0x10</span>], <span class="num">0x67616c66</span>
+
+<span class="cm">; In memoria (little-endian): 66 6c 61 67 → "flag"</span>
+<span class="cm">; NON "galf"!</span>
+
+<span class="cm"># Python: usa struct con '<' per little-endian</span>
+<span class="kw">import</span> struct
+struct.<span class="fn">pack</span>(<span class="str">"&lt;I"</span>, <span class="num">0x67616c66</span>)  <span class="cm"># b'flag'</span>
+struct.<span class="fn">pack</span>(<span class="str">"&gt;I"</span>, <span class="num">0x67616c66</span>)  <span class="cm"># b'galf' (BIG endian, SBAGLIATO su x86)</span></pre>
+                </div>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 2: Signed vs Unsigned</div>
+                <p>Ghidra potrebbe mostrare un <span class="inline-code">int</span> dove in realtà c'è un <span class="inline-code">unsigned char</span>:</p>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Esempio</span></div>
+                    <pre><span class="cm">// Ghidra mostra: if (local_c < 0) → sembra impossibile</span>
+<span class="cm">// Ma local_c è un char (signed), e 0x80-0xFF sono negativi!</span>
+<span class="cm">// Cambia il tipo in Ghidra: Ctrl+L → unsigned char</span>
+
+<span class="cm">// Anche: (int)0xFFFFFF9C = -100 in signed</span>
+<span class="cm">//         ma 4294967196 in unsigned!</span></pre>
+                </div>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 3: Null bytes nella flag</div>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Problema</span></div>
+                    <pre><span class="cm"># Se la flag è costruita con operazioni che producono 0x00,</span>
+<span class="cm"># strlen() e strcmp() si fermeranno prima!</span>
+<span class="cm"># Cerca memcmp() nel decompilato - usa lunghezza fissa.</span>
+
+<span class="cm"># In Python, usa bytes() non str() per gestire null bytes:</span>
+<span class="var">data</span> = <span class="fn">bytes</span>([<span class="num">0x66</span>, <span class="num">0x00</span>, <span class="num">0x6c</span>, <span class="num">0x61</span>, <span class="num">0x67</span>])
+<span class="cm"># NON: "f\x00lag" → potrebbe troncare</span></pre>
+                </div>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 4: PIE (Position Independent Executable)</div>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="cm"># Se PIE è abilitato, gli indirizzi cambiano ad ogni esecuzione!</span>
+<span class="prompt">$</span> checksec --file=challenge | grep PIE
+<span class="output">PIE:  PIE enabled</span>
+
+<span class="cm"># In GDB, gli indirizzi saranno tipo 0x555555554000 + offset</span>
+<span class="cm"># Usa offset relativi, non assoluti!</span>
+
+<span class="cm"># Per disabilitare ASLR (e PIE diventa prevedibile):</span>
+<span class="prompt">$</span> echo 0 | sudo tee /proc/sys/kernel/randomize_va_space
+
+<span class="cm"># In GDB:</span>
+<span class="prompt">gef></span> set disable-randomization on   <span class="cm"># default in GDB</span>
+<span class="prompt">gef></span> pie breakpoint 0x1234          <span class="cm"># GEF: breakpoint relativo a PIE base</span>
+<span class="prompt">gef></span> pie run                        <span class="cm"># GEF: run con PIE support</span></pre>
+                </div>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 5: Binario stripped (senza simboli)</div>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="prompt">$</span> file challenge
+<span class="output">challenge: ELF 64-bit LSB executable, x86-64, ..., <span style="color: var(--accent-red); font-weight: bold;">stripped</span></span>
+
+<span class="cm"># Non c'è "main", non ci sono nomi di funzione!</span>
+<span class="cm"># Come trovare main:</span>
+
+<span class="cm"># Metodo 1: entry point → __libc_start_main(main, ...)</span>
+<span class="prompt">$</span> readelf -h challenge | grep "Entry point"
+<span class="output">Entry point address: 0x401060</span>
+<span class="cm"># In _start, il primo argomento di __libc_start_main è main</span>
+<span class="cm"># Cerca: lea rdi, [0x4011XX] → CALL __libc_start_main</span>
+<span class="cm"># L'indirizzo in RDI è main!</span>
+
+<span class="cm"># Metodo 2: Ghidra lo trova automaticamente (di solito)</span>
+<span class="cm"># Vai su entry → segui il primo parametro di __libc_start_main</span>
+
+<span class="cm"># Metodo 3: GDB</span>
+<span class="prompt">gef></span> info file
+<span class="prompt">gef></span> b *0x401060             <span class="cm"># entry point</span>
+<span class="prompt">gef></span> r
+<span class="prompt">gef></span> si 20                   <span class="cm"># step fino a vedere __libc_start_main</span></pre>
+                </div>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 6: Binari statici con funzioni inline</div>
+                <p>Se il binario è compilato staticamente (<span class="inline-code">-static</span>), le funzioni come <span class="inline-code">strcmp</span> sono incluse nel binario e non appaiono nella PLT. <span class="inline-code">ltrace</span> non funzionerà!</p>
+                <p><strong>Soluzione:</strong> Cerca pattern di <span class="inline-code">repz cmpsb</span> nel disassembly (è l'implementazione di memcmp/strcmp).</p>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 7: Red Herring / Funzioni mai chiamate</div>
+                <p>L'autore può inserire funzioni con nomi come <span class="inline-code">get_flag()</span> che non vengono mai chiamate, contenenti flag false. Oppure la vera flag è in una funzione chiamata <span class="inline-code">error_handler</span>.</p>
+                <p><strong>Soluzione:</strong> Verifica sempre i <strong>cross-reference (XREF)</strong> di ogni funzione!</p>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 8: Architetture non-x86</div>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="prompt">$</span> file challenge
+<span class="output">challenge: ELF 32-bit LSB executable, <span style="color: var(--accent-red);">ARM</span>, EABI5</span>
+
+<span class="cm"># Per eseguire binari ARM/MIPS su x86, usa QEMU:</span>
+<span class="prompt">$</span> sudo apt install qemu-user-static
+<span class="prompt">$</span> qemu-arm-static ./challenge           <span class="cm"># ARM 32-bit</span>
+<span class="prompt">$</span> qemu-aarch64-static ./challenge       <span class="cm"># ARM 64-bit</span>
+<span class="prompt">$</span> qemu-mipsel-static ./challenge        <span class="cm"># MIPS little-endian</span>
+
+<span class="cm"># Debug con QEMU + GDB:</span>
+<span class="prompt">$</span> qemu-arm-static -g 1234 ./challenge   <span class="cm"># ascolta su porta 1234</span>
+<span class="cm"># In un altro terminale:</span>
+<span class="prompt">$</span> gdb-multiarch ./challenge
+<span class="prompt">(gdb)></span> target remote :1234
+<span class="prompt">(gdb)></span> b main
+<span class="prompt">(gdb)></span> c</pre>
+                </div>
+            </div>
+
+            <div class="card danger">
+                <div class="card-header">🚨 Edge Case 9: .NET / Java / Python bytecode</div>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="cm"># .NET (C#):</span>
+<span class="prompt">$</span> file challenge.exe
+<span class="output">PE32 executable (console) Intel 80386 Mono/.Net assembly</span>
+<span class="cm"># Usa: dnSpy (Windows) o ILSpy o dotPeek</span>
+<span class="cm"># Decompila quasi perfettamente in C#!</span>
+
+<span class="cm"># Java (.class / .jar):</span>
+<span class="prompt">$</span> file challenge.class
+<span class="cm"># Usa: JD-GUI, jadx, CFR</span>
+<span class="prompt">$</span> jadx -d output/ challenge.jar
+
+<span class="cm"># Python (.pyc):</span>
+<span class="prompt">$</span> file challenge.pyc
+<span class="cm"># Usa: uncompyle6 o decompyle3</span>
+<span class="prompt">$</span> uncompyle6 challenge.pyc > source.py
+<span class="cm"># ATTENZIONE: la versione Python deve matchare!</span>
+<span class="prompt">$</span> python -c "import dis; dis.dis(open('challenge.pyc','rb').read())"</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 10 ========== -->
+        <section id="sezione10" class="section">
+            <h2 class="section-title"><span class="icon">🏆</span> 10. Esempi Pratici Completi</h2>
+
+            <h3>Esempio A: Flag nascosta in variabile globale corrotta <span class="difficulty diff-easy">Facile</span></h3>
+            <div class="example-scenario">
+                <h4>📋 Scenario</h4>
+                <p>Il binario stampa "Wrong!" qualsiasi cosa inserisci. Non ci sono stringhe utili con <span class="inline-code">strings</span>.</p>
+                
+                <h4>Step 1: Ricognizione</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="prompt">$</span> strings challenge | grep -i flag
+<span class="output">(nulla)</span>
+
+<span class="prompt">$</span> nm challenge
+<span class="output">0000000000404060 D encoded_data
+0000000000404080 D xor_key
+0000000000401196 T main
+0000000000401146 T decode</span></pre>
+                </div>
+
+                <h4>Step 2: Analisi statica (Ghidra)</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">C (decompilato)</span></div>
+                    <pre><span class="kw">void</span> <span class="fn">main</span>() {
+    <span class="kw">char</span> <span class="var">buf</span>[<span class="num">64</span>];
+    <span class="fn">decode</span>(<span class="var">encoded_data</span>, <span class="var">xor_key</span>, <span class="var">buf</span>, <span class="num">32</span>);
+    <span class="kw">char</span> <span class="var">input</span>[<span class="num">64</span>];
+    <span class="fn">scanf</span>(<span class="str">"%s"</span>, <span class="var">input</span>);
+    <span class="kw">if</span> (<span class="fn">strcmp</span>(<span class="var">input</span>, <span class="var">buf</span>) == <span class="num">0</span>)
+        <span class="fn">puts</span>(<span class="str">"Correct!"</span>);
+    <span class="kw">else</span>
+        <span class="fn">puts</span>(<span class="str">"Wrong!"</span>);
+}
+
+<span class="kw">void</span> <span class="fn">decode</span>(<span class="kw">char</span>* <span class="var">data</span>, <span class="kw">char</span>* <span class="var">key</span>, <span class="kw">char</span>* <span class="var">out</span>, <span class="kw">int</span> <span class="var">len</span>) {
+    <span class="kw">for</span>(<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> < <span class="var">len</span>; <span class="var">i</span>++)
+        <span class="var">out</span>[<span class="var">i</span>] = <span class="var">data</span>[<span class="var">i</span>] ^ <span class="var">key</span>[<span class="var">i</span> % <span class="num">4</span>];
+}</pre>
+                </div>
+
+                <h4>Step 3: Estrarre i dati</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="cm"># Leggi encoded_data e xor_key dalla sezione .data</span>
+<span class="prompt">$</span> objdump -s -j .data challenge
+<span class="output"> 404060 1a0b1d15 3b441749 4a120118 0d5c1402  ....;D.IJ....\.
+ 404070 491a1e01 12581b05 4f000000 00000000  I....X..O.......
+ 404080 7d534d42                              }SMB</span>
+
+<span class="cm"># encoded_data @ 0x404060 = 1a 0b 1d 15 3b 44 17 49 ...</span>
+<span class="cm"># xor_key      @ 0x404080 = 7d 53 4d 42 ("}SMB")</span></pre>
+                </div>
+
+                <h4>Step 4: Solve!</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Python</span><span class="os-badge os-python">Python</span></div>
+                    <pre><span class="var">encoded</span> = [
+    <span class="num">0x1a</span>, <span class="num">0x0b</span>, <span class="num">0x1d</span>, <span class="num">0x15</span>, <span class="num">0x3b</span>, <span class="num">0x44</span>, <span class="num">0x17</span>, <span class="num">0x49</span>,
+    <span class="num">0x4a</span>, <span class="num">0x12</span>, <span class="num">0x01</span>, <span class="num">0x18</span>, <span class="num">0x0d</span>, <span class="num">0x5c</span>, <span class="num">0x14</span>, <span class="num">0x02</span>,
+    <span class="num">0x49</span>, <span class="num">0x1a</span>, <span class="num">0x1e</span>, <span class="num">0x01</span>, <span class="num">0x12</span>, <span class="num">0x58</span>, <span class="num">0x1b</span>, <span class="num">0x05</span>,
+    <span class="num">0x4f</span>
+]
+<span class="var">key</span> = [<span class="num">0x7d</span>, <span class="num">0x53</span>, <span class="num">0x4d</span>, <span class="num">0x42</span>]  <span class="cm"># "}SMB"</span>
+
+<span class="var">flag</span> = <span class="str">""</span>
+<span class="kw">for</span> i, b <span class="kw">in</span> <span class="fn">enumerate</span>(<span class="var">encoded</span>):
+    <span class="var">flag</span> += <span class="fn">chr</span>(b ^ <span class="var">key</span>[i % <span class="num">4</span>])
+
+<span class="fn">print</span>(<span class="var">flag</span>)
+<span class="cm"># Output: flag{x0r_w1th_mult1_byt3_k3y}</span></pre>
+                </div>
+
+                <h4>Metodo alternativo: GDB diretto</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">GDB</span><span class="os-badge os-gdb">GDB</span></div>
+                    <pre><span class="cm"># Breakpoint DOPO la decode(), prima del strcmp()</span>
+<span class="prompt">gef></span> b *main+80        <span class="cm"># dopo la call decode</span>
+<span class="prompt">gef></span> r <<< "test"
+<span class="cm"># buf è nello stack. Ghidra ci dice che è a [rbp-0x50]</span>
+<span class="prompt">gef></span> x/s $rbp-0x50
+<span class="output">0x7fffffffdd10: "flag{x0r_w1th_mult1_byt3_k3y}"</span>
+<span class="cm"># DONE! Senza neanche scrivere uno script Python!</span></pre>
+                </div>
+            </div>
+
+            <hr>
+
+            <h3>Esempio B: Binary con anti-debug e self-decrypting code <span class="difficulty diff-hard">Difficile</span></h3>
+            <div class="example-scenario">
+                <h4>📋 Scenario</h4>
+                <p>Il binario crasha quando lo apri in GDB. <span class="inline-code">strings</span> non mostra nulla di utile. <span class="inline-code">ltrace</span> mostra una chiamata a <span class="inline-code">ptrace</span>.</p>
+
+                <h4>Step 1: Identificare l'anti-debug</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">bash</span></div>
+                    <pre><span class="prompt">$</span> ltrace ./challenge
+<span class="output">ptrace(0, 0, 0, 0)                 = 0
+Enter password: </span>
+
+<span class="prompt">$</span> ltrace ./challenge &   <span class="cm"># sotto ltrace (che usa ptrace)</span>
+<span class="output">ptrace(0, 0, 0, 0)                 = -1    <span class="cm">← FALLISCE!</span>
+Debugger detected! Exiting.</span></pre>
+                </div>
+
+                <h4>Step 2: Bypass anti-debug</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">GDB</span><span class="os-badge os-gdb">GDB</span></div>
+                    <pre><span class="prompt">gef></span> catch syscall ptrace
+<span class="prompt">gef></span> r
+<span class="output">Catchpoint hit: ptrace syscall</span>
+<span class="prompt">gef></span> set $rax = 0       <span class="cm"># simula successo</span>
+<span class="prompt">gef></span> c
+<span class="output">Catchpoint hit: ptrace syscall (return)</span>
+<span class="prompt">gef></span> set $rax = 0       <span class="cm"># anche al ritorno</span>
+<span class="prompt">gef></span> c
+<span class="output">Enter password: </span>       <span class="cm"># Bypassato!</span></pre>
+                </div>
+
+                <h4>Step 3: Notare il self-decrypting code</h4>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Analisi</span></div>
+                    <pre><span class="cm"># In Ghidra, una funzione "decrypt_code" modifica le istruzioni</span>
+<span class="cm"># nella sezione .text a runtime usando mprotect + XOR.</span>
+<span class="cm"># La funzione "real_check" è cifrata sul disco!</span>
+
+<span class="cm"># Soluzione: breakpoint DOPO decrypt_code, poi dump la funzione</span>
+<span class="prompt">gef></span> b *main+120         <span class="cm"># dopo decrypt_code()</span>
+<span class="prompt">gef></span> r <<< "test"
+<span class="cm"># Ora la funzione real_check è decifrata in memoria</span>
+<span class="prompt">gef></span> x/30i 0x401300      <span class="cm"># disassembla real_check</span>
+<span class="cm"># Ora vedi il codice reale!</span>
+
+<span class="cm"># Dump della memoria decifrata:</span>
+<span class="prompt">gef></span> dump binary memory decrypted.bin 0x401300 0x401400</pre>
+                </div>
+            </div>
+
+            <hr>
+
+            <h3>Esempio C: Risoluzione automatica con angr <span class="difficulty diff-medium">Medio</span></h3>
+            <div class="example-scenario">
+                <h4>📋 Quando usare angr</h4>
+                <p>Quando la validazione è complessa ma lineare, angr (symbolic execution) può risolvere automaticamente.</p>
+                <div class="code-block">
+                    <div class="code-header"><span class="lang">Python + angr</span><span class="os-badge os-python">Python</span></div>
+                    <pre><span class="kw">import</span> angr
+<span class="kw">import</span> claripy
+
+<span class="cm"># Carica il binario</span>
+<span class="var">p</span> = angr.<span class="fn">Project</span>(<span class="str">"./challenge"</span>, auto_load_libs=<span class="kw">False</span>)
+
+<span class="cm"># Trova l'indirizzo del "Correct!" e "Wrong!"</span>
+<span class="var">find_addr</span>   = <span class="num">0x401340</span>   <span class="cm"># indirizzo di puts("Correct!")</span>
+<span class="var">avoid_addr</span>  = <span class="num">0x401360</span>   <span class="cm"># indirizzo di puts("Wrong!")</span>
+
+<span class="cm"># Crea lo stato iniziale</span>
+<span class="var">state</span> = <span class="var">p</span>.factory.<span class="fn">entry_state</span>()
+
+<span class="cm"># Crea il simulation manager</span>
+<span class="var">sm</span> = <span class="var">p</span>.factory.<span class="fn">simulation_manager</span>(<span class="var">state</span>)
+
+<span class="cm"># Esplora: trova il path che raggiunge "Correct!"</span>
+<span class="var">sm</span>.<span class="fn">explore</span>(find=<span class="var">find_addr</span>, avoid=<span class="var">avoid_addr</span>)
+
+<span class="cm"># Stampa l'input che porta a "Correct!"</span>
+<span class="kw">if</span> <span class="var">sm</span>.found:
+    <span class="var">solution</span> = <span class="var">sm</span>.found[<span class="num">0</span>]
+    <span class="var">flag</span> = <span class="var">solution</span>.posix.dumps(<span class="num">0</span>)  <span class="cm"># stdin</span>
+    <span class="fn">print</span>(<span class="str">"Flag:"</span>, <span class="var">flag</span>.<span class="fn">decode</span>())
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="str">"Nessuna soluzione trovata"</span>)
+
+<span class="cm"># === VERSIONE AVANZATA: con input simbolico esplicito ===</span>
+
+<span class="var">flag_len</span> = <span class="num">30</span>
+<span class="var">flag_chars</span> = [claripy.<span class="fn">BVS</span>(<span class="str">f"c{i}"</span>, <span class="num">8</span>) <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="var">flag_len</span>)]
+<span class="var">flag_sym</span> = claripy.<span class="fn">Concat</span>(*<span class="var">flag_chars</span> + [claripy.<span class="fn">BVV</span>(<span class="num">0xa</span>, <span class="num">8</span>)])  <span class="cm"># + newline</span>
+
+<span class="var">state</span> = <span class="var">p</span>.factory.<span class="fn">entry_state</span>(stdin=angr.<span class="fn">SimFile</span>(<span class="str">"/dev/stdin"</span>, content=<span class="var">flag_sym</span>))
+
+<span class="cm"># Vincola a caratteri stampabili</span>
+<span class="kw">for</span> c <span class="kw">in</span> <span class="var">flag_chars</span>:
+    <span class="var">state</span>.solver.<span class="fn">add</span>(c >= <span class="num">0x20</span>)
+    <span class="var">state</span>.solver.<span class="fn">add</span>(c <= <span class="num">0x7e</span>)
+
+<span class="var">sm</span> = <span class="var">p</span>.factory.<span class="fn">simulation_manager</span>(<span class="var">state</span>)
+<span class="var">sm</span>.<span class="fn">explore</span>(find=<span class="var">find_addr</span>, avoid=<span class="var">avoid_addr</span>)
+
+<span class="kw">if</span> <span class="var">sm</span>.found:
+    <span class="kw">for</span> c <span class="kw">in</span> <span class="var">flag_chars</span>:
+        <span class="fn">print</span>(<span class="fn">chr</span>(<span class="var">sm</span>.found[<span class="num">0</span>].solver.<span class="fn">eval</span>(c)), end=<span class="str">""</span>)
+    <span class="fn">print</span>()</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 11 ========== -->
+        <section id="sezione11" class="section">
+            <h2 class="section-title"><span class="icon">🤖</span> 11. Scripting & Automazione</h2>
+
+            <h3>🐍 pwntools — Interazione con il binario</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">Python + pwntools</span>
+                    <span class="os-badge os-python">Python</span>
+                </div>
+                <pre><span class="kw">from</span> pwn <span class="kw">import</span> *
+
+<span class="cm"># Connessione al processo locale</span>
+<span class="var">p</span> = <span class="fn">process</span>(<span class="str">"./challenge"</span>)
+
+<span class="cm"># O a un server remoto</span>
+<span class="cm"># p = remote("ctf.example.com", 1337)</span>
+
+<span class="cm"># Leggi fino al prompt</span>
+<span class="var">p</span>.<span class="fn">recvuntil</span>(<span class="str">b"password: "</span>)
+
+<span class="cm"># Invia input</span>
+<span class="var">p</span>.<span class="fn">sendline</span>(<span class="str">b"flag{test}"</span>)
+
+<span class="cm"># Leggi risposta</span>
+<span class="var">response</span> = <span class="var">p</span>.<span class="fn">recvline</span>()
+<span class="fn">print</span>(<span class="var">response</span>)
+
+<span class="cm"># Interattivo (prendi il controllo manuale)</span>
+<span class="var">p</span>.<span class="fn">interactive</span>()
+
+<span class="cm"># ===== BRUTE FORCE CHAR-BY-CHAR =====</span>
+<span class="kw">import</span> string
+
+<span class="var">known</span> = <span class="str">""</span>
+<span class="kw">for</span> pos <span class="kw">in</span> <span class="fn">range</span>(<span class="num">30</span>):
+    <span class="kw">for</span> c <span class="kw">in</span> string.printable:
+        <span class="var">p</span> = <span class="fn">process</span>(<span class="str">"./challenge"</span>)
+        <span class="var">p</span>.<span class="fn">sendline</span>((<span class="var">known</span> + c).<span class="fn">encode</span>())
+        <span class="var">out</span> = <span class="var">p</span>.<span class="fn">recvall</span>(timeout=<span class="num">1</span>)
+        <span class="var">p</span>.<span class="fn">close</span>()
+        <span class="kw">if</span> <span class="str">b"Correct"</span> <span class="kw">in</span> <span class="var">out</span>:
+            <span class="var">known</span> += c
+            <span class="fn">print</span>(<span class="str">f"Found: {known}"</span>)
+            <span class="kw">break</span>
+        <span class="kw">elif</span> <span class="str">f"position {pos+1}"</span>.<span class="fn">encode</span>() <span class="kw">in</span> <span class="var">out</span>:
+            <span class="cm"># Errore al pos+1 = il char corrente era giusto</span>
+            <span class="var">known</span> += c
+            <span class="fn">print</span>(<span class="str">f"Found: {known}"</span>)
+            <span class="kw">break</span></pre>
+            </div>
+
+            <h3>📜 GDB Scripting (comandi automatici)</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">GDB Script (solve.gdb)</span>
+                    <span class="os-badge os-gdb">GDB</span>
+                </div>
+                <pre><span class="cm"># File: solve.gdb</span>
+<span class="cm"># Uso: gdb -x solve.gdb ./challenge</span>
+
+<span class="kw">set</span> pagination off
+<span class="kw">set</span> disassembly-flavor intel
+
+<span class="cm"># Bypass ptrace</span>
+<span class="kw">catch</span> syscall ptrace
+<span class="kw">commands</span>
+  <span class="kw">silent</span>
+  <span class="kw">set</span> $rax = 0
+  <span class="kw">continue</span>
+<span class="kw">end</span>
+
+<span class="cm"># Breakpoint sulla CMP che confronta i caratteri</span>
+<span class="kw">break</span> *0x401256
+<span class="kw">commands</span>
+  <span class="kw">silent</span>
+  <span class="fn">printf</span> "Char %d: expected 0x%02x ('%c')\n", $ecx, *(char*)($rsi+$rcx), *(char*)($rsi+$rcx)
+  <span class="kw">continue</span>
+<span class="kw">end</span>
+
+<span class="cm"># Esegui con input dummy</span>
+<span class="kw">run</span> <<< "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+<span class="kw">quit</span></pre>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">Python — GDB scripting via pwntools</span>
+                    <span class="os-badge os-python">Python</span>
+                </div>
+                <pre><span class="kw">from</span> pwn <span class="kw">import</span> *
+
+<span class="var">context</span>.binary = <span class="str">"./challenge"</span>
+
+<span class="cm"># Avvia GDB con script automatico</span>
+<span class="var">p</span> = <span class="fn">gdb.debug</span>(<span class="str">"./challenge"</span>, <span class="str">'''
+b *main+100
+c
+x/s $rbp-0x40
+'''</span>)
+
+<span class="var">p</span>.<span class="fn">interactive</span>()</pre>
+            </div>
+
+            <h3>🔨 Patching binari</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="lang">Vari metodi</span>
+                    <span class="os-badge os-both">Entrambi</span>
+                </div>
+                <pre><span class="cm"># ===== RADARE2: Patch in-place =====</span>
+<span class="prompt">$</span> r2 -w challenge                        <span class="cm"># apri in write mode</span>
+<span class="prompt">[0x401000]></span> s 0x40125a                    <span class="cm"># vai all'istruzione</span>
+<span class="prompt">[0x40125a]></span> pd 1                          <span class="cm"># mostra istruzione corrente</span>
+<span class="output">0x40125a  7510  jne 0x40126c</span>
+<span class="prompt">[0x40125a]></span> wx 7410                       <span class="cm"># cambia JNE (75) in JE (74)</span>
+<span class="prompt">[0x40125a]></span> wx 9090                       <span class="cm"># oppure NOP (90 90)</span>
+<span class="prompt">[0x40125a]></span> wa jmp 0x401280               <span class="cm"># o scrivi una nuova istruzione</span>
+
+<span class="cm"># ===== PYTHON: Patch con byte raw =====</span>
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"challenge"</span>, <span class="str">"rb"</span>) <span class="kw">as</span> f:
+    <span class="var">data</span> = <span class="fn">bytearray</span>(f.read())
+
+<span class="cm"># Cambia JNE (0x75) in JE (0x74) all'offset nel FILE</span>
+<span class="cm"># ATTENZIONE: l'offset nel file ≠ indirizzo virtuale!</span>
+<span class="cm"># Usa: readelf -S per trovare la differenza</span>
+<span class="var">file_offset</span> = <span class="num">0x125a</span>  <span class="cm"># esempio</span>
+<span class="var">data</span>[<span class="var">file_offset</span>] = <span class="num">0x74</span>  <span class="cm"># JNE → JE</span>
+
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"challenge_patched"</span>, <span class="str">"wb"</span>) <span class="kw">as</span> f:
+    f.write(<span class="var">data</span>)
+
+<span class="cm"># ===== PWNTOOLS: Patch elegante =====</span>
+<span class="kw">from</span> pwn <span class="kw">import</span> *
+
+<span class="var">elf</span> = ELF(<span class="str">"./challenge"</span>)
+<span class="cm"># Cambia bytes all'indirizzo virtuale</span>
+<span class="var">elf</span>.<span class="fn">write</span>(<span class="num">0x40125a</span>, <span class="fn">asm</span>(<span class="str">"nop; nop"</span>))
+<span class="var">elf</span>.<span class="fn">save</span>(<span class="str">"challenge_patched"</span>)</pre>
+            </div>
+        </section>
+
+        <!-- ========== SEZIONE 12 ========== -->
+        <section id="sezione12" class="section">
+            <h2 class="section-title"><span class="icon">📋</span> 12. Cheatsheet Rapido</h2>
+
+            <h3>🐧 Linux Quick Reference</h3>
+            <div class="cheatsheet-grid">
+                <div class="cheat-item">
+                    <div class="cheat-cmd">file binary</div>
+                    <div class="cheat-desc">Identifica tipo, arch, stripped/not</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">strings -n 6 binary</div>
+                    <div class="cheat-desc">Estrai stringhe ≥ 6 char</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">strings binary | grep -i flag</div>
+                    <div class="cheat-desc">Cerca pattern "flag"</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">ltrace ./binary</div>
+                    <div class="cheat-desc">Traccia chiamate libreria (strcmp!)</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">strace ./binary</div>
+                    <div class="cheat-desc">Traccia syscall (open, read, write)</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">checksec --file=binary</div>
+                    <div class="cheat-desc">Protezioni: PIE, NX, Canary, RELRO</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">objdump -d -M intel binary</div>
+                    <div class="cheat-desc">Disassembly completo Intel syntax</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">nm binary | grep -i flag</div>
+                    <div class="cheat-desc">Cerca simboli con "flag"</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">readelf -s binary</div>
+                    <div class="cheat-desc">Tabella simboli completa</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">objdump -s -j .rodata binary</div>
+                    <div class="cheat-desc">Dump sezione read-only data</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">upx -d binary -o unpacked</div>
+                    <div class="cheat-desc">Decomprimi UPX</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">xxd binary | head -20</div>
+                    <div class="cheat-desc">Hex dump primi byte</div>
+                </div>
+            </div>
+
+            <h3>🐛 GDB Quick Reference</h3>
+            <div class="cheatsheet-grid">
+                <div class="cheat-item">
+                    <div class="cheat-cmd">b main / b *0x401234</div>
+                    <div class="cheat-desc">Breakpoint su funzione/indirizzo</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">r / r <<< "input"</div>
+                    <div class="cheat-desc">Run / Run con input</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">ni / si</div>
+                    <div class="cheat-desc">Next instruction / Step into</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">c / finish</div>
+                    <div class="cheat-desc">Continue / Esegui fino a ret</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">x/s 0x404060</div>
+                    <div class="cheat-desc">Leggi stringa a indirizzo</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">x/20x $rsp</div>
+                    <div class="cheat-desc">Dump 20 hex words dallo stack</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">x/10i $rip</div>
+                    <div class="cheat-desc">Prossime 10 istruzioni</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">p/x $rax</div>
+                    <div class="cheat-desc">Stampa RAX in hex</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">set $rax = 0</div>
+                    <div class="cheat-desc">Modifica registro</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">set $rip = 0x401300</div>
+                    <div class="cheat-desc">Salta a indirizzo</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">watch *0x404060</div>
+                    <div class="cheat-desc">Break quando memoria cambia</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">search-pattern "flag{"</div>
+                    <div class="cheat-desc">Cerca stringa in memoria (GEF)</div>
+                </div>
+            </div>
+
+            <h3>🪟 Windows Quick Reference</h3>
+            <div class="cheatsheet-grid">
+                <div class="cheat-item">
+                    <div class="cheat-cmd">diecmd.exe binary.exe</div>
+                    <div class="cheat-desc">Detect It Easy (compiler, packer)</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">strings64.exe binary.exe | findstr flag</div>
+                    <div class="cheat-desc">Cerca stringhe con "flag"</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">x64dbg: Ctrl+G</div>
+                    <div class="cheat-desc">Vai a indirizzo</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">x64dbg: F2 / F7 / F8 / F9</div>
+                    <div class="cheat-desc">Breakpoint / StepIn / StepOver / Run</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">x64dbg: Right Click → Search strings</div>
+                    <div class="cheat-desc">Tutte le stringhe referenziate</div>
+                </div>
+                <div class="cheat-item">
+                    <div class="cheat-cmd">x64dbg: bph addr, w, 4</div>
+                    <div class="cheat-desc">Hardware breakpoint su scrittura</div>
+                </div>
+            </div>
+
+            <h3>🧮 Opcodes utili (x86)</h3>
+            <table>
+                <tr><th>Opcode</th><th>Istruzione</th><th>Uso nel patching</th></tr>
+                <tr><td><span class="inline-code">90</span></td><td>NOP</td><td>Elimina istruzioni</td></tr>
+                <tr><td><span class="inline-code">74</span></td><td>JE / JZ</td><td>Salta se uguale (ZF=1)</td></tr>
+                <tr><td><span class="inline-code">75</span></td><td>JNE / JNZ</td><td>Salta se diverso (ZF=0)</td></tr>
+                <tr><td><span class="inline-code">EB</span></td><td>JMP short</td><td>Salto incondizionato (1 byte offset)</td></tr>
+                <tr><td><span class="inline-code">E9</span></td><td>JMP near</td><td>Salto incondizionato (4 byte offset)</td></tr>
+                <tr><td><span class="inline-code">C3</span></td><td>RET</td><td>Ritorna dalla funzione</td></tr>
+                <tr><td><span class="inline-code">CC</span></td><td>INT3</td><td>Breakpoint software</td></tr>
+                <tr><td><span class="inline-code">B8 01000000</span></td><td>MOV EAX, 1</td><td>Fai ritornare 1 (true)</td></tr>
+                <tr><td><span class="inline-code">31 C0</span></td><td>XOR EAX, EAX</td><td>Fai ritornare 0 (false)</td></tr>
+            </table>
+
+            <h3>🔑 Conversioni rapide Python</h3>
+            <div class="code-block">
+                <div class="code-header"><span class="lang">Python</span><span class="os-badge os-python">Python</span></div>
+                <pre><span class="cm"># Hex string → bytes</span>
+<span class="fn">bytes</span>.<span class="fn">fromhex</span>(<span class="str">"666c61677b7d"</span>)  <span class="cm"># b'flag{}'</span>
+
+<span class="cm"># Bytes → hex string</span>
+<span class="str">b"flag{}"</span>.<span class="fn">hex</span>()  <span class="cm"># '666c61677b7d'</span>
+
+<span class="cm"># Int → bytes (little-endian)</span>
+(<span class="num">0x67616c66</span>).<span class="fn">to_bytes</span>(<span class="num">4</span>, <span class="str">'little'</span>)  <span class="cm"># b'flag'</span>
+
+<span class="cm"># Bytes → int</span>
+<span class="fn">int</span>.<span class="fn">from_bytes</span>(<span class="str">b"flag"</span>, <span class="str">'little'</span>)  <span class="cm"># 0x67616c66</span>
+
+<span class="cm"># Base64</span>
+<span class="kw">import</span> base64
+base64.<span class="fn">b64decode</span>(<span class="str">"ZmxhZ3t0ZXN0fQ=="</span>)  <span class="cm"># b'flag{test}'</span>
+base64.<span class="fn">b64encode</span>(<span class="str">b"flag{test}"</span>)  <span class="cm"># b'ZmxhZ3t0ZXN0fQ=='</span>
+
+<span class="cm"># ROT13</span>
+<span class="kw">import</span> codecs
+codecs.<span class="fn">decode</span>(<span class="str">"synt{grfg}"</span>, <span class="str">'rot_13'</span>)  <span class="cm"># 'flag{test}'</span>
+
+<span class="cm"># XOR due byte arrays</span>
+<span class="kw">def</span> <span class="fn">xor</span>(<span class="var">a</span>, <span class="var">b</span>):
+    <span class="kw">return</span> <span class="fn">bytes</span>(x ^ y <span class="kw">for</span> x, y <span class="kw">in</span> <span class="fn">zip</span>(<span class="var">a</span>, <span class="var">b</span>))
+
+<span class="cm"># XOR con chiave ciclica</span>
+<span class="kw">def</span> <span class="fn">xor_key</span>(<span class="var">data</span>, <span class="var">key</span>):
+    <span class="kw">return</span> <span class="fn">bytes</span>(d ^ <span class="var">key</span>[i % <span class="fn">len</span>(<span class="var">key</span>)] <span class="kw">for</span> i, d <span class="kw">in</span> <span class="fn">enumerate</span>(<span class="var">data</span>))
+
+<span class="cm"># Stampa tabella ASCII per un range</span>
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0x20</span>, <span class="num">0x7f</span>):
+    <span class="fn">print</span>(<span class="str">f"0x{i:02x} = {chr(i)}"</span>, end=<span class="str">"  "</span>)</pre>
+            </div>
+
+            <div class="highlight-box">
+                <h4 style="color: var(--accent-green); margin-top: 0;">🎯 Checklist Rapida — "Ho un binario, che faccio?"</h4>
+                <ol>
+                    <li>✅ <span class="inline-code">file binary</span> → che tipo è? che arch?</li>
+                    <li>✅ <span class="inline-code">strings binary | grep -iE "flag|ctf|pass|correct|wrong"</span></li>
+                    <li>✅ <span class="inline-code">echo "test" | ltrace ./binary 2>&1 | grep -E "strcmp|memcmp|strncmp"</span></li>
+                    <li>✅ <span class="inline-code">checksec --file=binary</span> → protezioni?</li>
+                    <li>✅ <span class="inline-code">strings binary | grep -i upx</span> → è packed?</li>
+                    <li>✅ Apri in Ghidra → trova main → leggi il decompilato</li>
+                    <li>✅ Identifica la funzione di validazione (cerca "Correct" e segui gli XREF)</li>
+                    <li>✅ Capisci la trasformazione → scrivi lo script Python inverso</li>
+                    <li>✅ Se troppo complesso → prova angr / z3</li>
+                    <li>✅ Se anti-debug → patch con NOP o bypass con GDB/LD_PRELOAD</li>
+                </ol>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>🔓 CTF Binary & Reverse Engineering Guide — Riferimento rapido per challenge CTF</p>
+        <p style="margin-top: 8px; font-size: 0.85em;">Tools: Ghidra · IDA · GDB/GEF · x64dbg · radare2 · pwntools · angr · z3</p>
+    </footer>
+
+</body>
+</html

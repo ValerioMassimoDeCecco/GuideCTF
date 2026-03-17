@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔎 Git & GitHub Forensics — Guida Completa CTF per Estrarre Ogni Informazione</title>
+    <style>
+        :root {
+            --bg-primary: #060a10;
+            --bg-secondary: #0c1420;
+            --bg-card: #111b2d;
+            --bg-code: #090d16;
+            --accent-green: #00ff9d;
+            --accent-blue: #3b82f6;
+            --accent-purple: #a855f7;
+            --accent-red: #ef4444;
+            --accent-yellow: #eab308;
+            --accent-orange: #f97316;
+            --accent-cyan: #06b6d4;
+            --accent-pink: #ec4899;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-color: #1e3a5f;
+        }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI','Inter',-apple-system,sans-serif;background:var(--bg-primary);color:var(--text-primary);line-height:1.75;overflow-x:hidden}
+        ::-webkit-scrollbar{width:8px}
+        ::-webkit-scrollbar-track{background:var(--bg-primary)}
+        ::-webkit-scrollbar-thumb{background:#f05033;border-radius:4px}
+        .bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(240,80,51,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(240,80,51,.012) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:-1}
+
+        .hero{position:relative;text-align:center;padding:80px 20px 60px;background:linear-gradient(135deg,#060a10 0%,#1a1232 50%,#060a10 100%);border-bottom:1px solid var(--border-color);overflow:hidden}
+        .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 25% 50%,rgba(240,80,51,.08) 0%,transparent 50%),radial-gradient(circle at 75% 50%,rgba(168,85,247,.06) 0%,transparent 50%)}
+        .hero h1{font-size:2.7em;position:relative;background:linear-gradient(135deg,#f05033,var(--accent-orange),var(--accent-yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px}
+        .hero .subtitle{font-size:1.12em;color:var(--text-secondary);position:relative}
+
+        .toc{max-width:1200px;margin:40px auto;padding:0 20px}
+        .toc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:11px}
+        .toc-item{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;text-decoration:none;color:var(--text-primary);transition:all .3s;font-size:.91em}
+        .toc-item:hover{border-color:#f05033;transform:translateY(-2px);box-shadow:0 5px 20px rgba(240,80,51,.12)}
+        .toc-item .num{background:linear-gradient(135deg,#f05033,var(--accent-orange));color:#fff;font-weight:800;width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.78em;flex-shrink:0}
+
+        .container{max-width:1200px;margin:0 auto;padding:20px}
+        .section{margin-bottom:60px;scroll-margin-top:30px}
+        .section-title{font-size:1.85em;margin-bottom:22px;padding-bottom:10px;border-bottom:2px solid var(--border-color);display:flex;align-items:center;gap:10px}
+        h3{font-size:1.28em;color:var(--accent-cyan);margin:26px 0 14px;display:flex;align-items:center;gap:8px}
+        h4{font-size:1.06em;color:var(--accent-purple);margin:18px 0 10px}
+        p{color:var(--text-secondary);margin-bottom:13px}
+
+        .card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:22px;margin-bottom:18px}
+        .card.warning{border-left:4px solid var(--accent-yellow)}
+        .card.danger{border-left:4px solid var(--accent-red)}
+        .card.tip{border-left:4px solid var(--accent-green)}
+        .card.info{border-left:4px solid var(--accent-blue)}
+        .card-header{font-weight:700;font-size:1.03em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+
+        .code-block{position:relative;background:var(--bg-code);border:1px solid var(--border-color);border-radius:10px;margin:14px 0;overflow:hidden}
+        .code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(255,255,255,.025);border-bottom:1px solid var(--border-color);font-size:.82em}
+        .code-header .lang{color:var(--accent-green);font-weight:600}
+        .code-header .badge{padding:2px 10px;border-radius:20px;font-size:.76em;font-weight:600}
+        .badge-bash{background:rgba(0,255,157,.12);color:var(--accent-green)}
+        .badge-py{background:rgba(55,118,171,.12);color:#3776ab}
+        .badge-git{background:rgba(240,80,51,.15);color:#f05033}
+        .badge-api{background:rgba(59,130,246,.12);color:var(--accent-blue)}
+        .badge-gh{background:rgba(168,85,247,.12);color:var(--accent-purple)}
+        .badge-win{background:rgba(0,120,215,.12);color:#0078d7}
+        .badge-both{background:rgba(0,255,157,.12);color:var(--accent-green)}
+
+        pre{padding:16px;overflow-x:auto;font-family:'Cascadia Code','Fira Code','JetBrains Mono',monospace;font-size:.86em;line-height:1.6}
+        code{font-family:'Cascadia Code','Fira Code','JetBrains Mono',monospace}
+        .il{background:rgba(240,80,51,.12);color:#f07050;padding:2px 7px;border-radius:4px;font-size:.86em}
+
+        .cm{color:#6a737d}.kw{color:#ff7b72}.fn{color:#d2a8ff}.str{color:#a5d6ff}.num{color:#79c0ff}.var{color:#ffa657}.prompt{color:#00ff9d}.out{color:#8b949e}.hi{color:#7ee787;font-weight:600}.err{color:#ef4444;font-weight:600}.add{color:#3fb950}.del{color:#f85149}.hash{color:#79c0ff;font-weight:600}
+
+        table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.88em}
+        th{background:rgba(240,80,51,.07);color:#f07050;padding:10px 14px;text-align:left;border-bottom:2px solid var(--border-color)}
+        td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text-secondary)}
+        tr:hover td{background:rgba(255,255,255,.02)}
+
+        ul,ol{margin:10px 0 14px 20px;color:var(--text-secondary)}
+        li{margin-bottom:5px}
+        li strong{color:var(--text-primary)}
+
+        .dual-panel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+        @media(max-width:850px){.dual-panel{grid-template-columns:1fr}.hero h1{font-size:2em}.toc-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
+
+        .example-scenario{background:linear-gradient(135deg,rgba(240,80,51,.04),rgba(0,255,157,.03));border:1px solid var(--border-color);border-radius:12px;padding:22px;margin:18px 0}
+        .example-scenario h4{color:var(--accent-orange);margin-top:0}
+
+        .edge-badge{display:inline-block;background:rgba(239,68,68,.14);color:var(--accent-red);font-size:.73em;padding:2px 8px;border-radius:4px;font-weight:700;margin-left:6px;vertical-align:middle}
+        .diff-easy{display:inline-block;padding:2px 9px;border-radius:4px;font-size:.78em;font-weight:700;background:rgba(0,255,157,.14);color:var(--accent-green)}
+        .diff-medium{display:inline-block;padding:2px 9px;border-radius:4px;font-size:.78em;font-weight:700;background:rgba(234,179,8,.14);color:var(--accent-yellow)}
+        .diff-hard{display:inline-block;padding:2px 9px;border-radius:4px;font-size:.78em;font-weight:700;background:rgba(239,68,68,.14);color:var(--accent-red)}
+
+        .cheatsheet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:14px 0}
+        .cheat-item{background:var(--bg-code);border:1px solid var(--border-color);border-radius:8px;padding:11px 14px}
+        .cheat-item .cheat-cmd{font-family:'Cascadia Code',monospace;color:var(--accent-green);font-size:.85em}
+        .cheat-item .cheat-desc{color:var(--text-secondary);font-size:.78em;margin-top:3px}
+
+        .highlight-box{background:rgba(240,80,51,.04);border:1px dashed #f05033;border-radius:8px;padding:14px 18px;margin:14px 0}
+        hr{border:none;border-top:1px solid var(--border-color);margin:30px 0}
+        footer{text-align:center;padding:40px 20px;border-top:1px solid var(--border-color);color:var(--text-secondary);font-size:.87em}
+
+        .tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:18px 0}
+        .tool-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;padding:17px;transition:all .3s}
+        .tool-card:hover{border-color:#f05033}
+        .tool-name{font-size:1.06em;font-weight:700;color:var(--accent-green);margin-bottom:4px}
+        .tool-desc{font-size:.85em;color:var(--text-secondary)}
+
+        .step-list{counter-reset:steps;list-style:none;margin-left:0}
+        .step-list li{counter-increment:steps;padding:9px 14px 9px 48px;position:relative;margin-bottom:8px;background:rgba(255,255,255,.02);border-radius:8px}
+        .step-list li::before{content:counter(steps);position:absolute;left:10px;top:9px;width:24px;height:24px;background:#f05033;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.78em}
+
+        .visual-box{background:var(--bg-code);border:1px solid var(--border-color);border-radius:10px;padding:20px;margin:14px 0;font-family:'Cascadia Code',monospace;font-size:.82em;line-height:1.7;overflow-x:auto}
+        .flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0;justify-content:center}
+        .flow-step{background:var(--bg-card);border:1px solid var(--border-color);padding:11px 18px;border-radius:10px;font-weight:600;font-size:.88em;text-align:center}
+        .flow-arrow{color:#f05033;font-size:1.3em}
+    </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<header class="hero">
+    <h1>🔎 Git &amp; GitHub Forensics</h1>
+    <p class="subtitle">Guida completa CTF — Commit, cronologia, segreti nascosti, repo remoti, .git esposti, git objects</p>
+</header>
+
+<nav class="toc">
+    <div class="toc-grid">
+        <a href="#s1"  class="toc-item"><span class="num">01</span> Come funziona Git internamente</a>
+        <a href="#s2"  class="toc-item"><span class="num">02</span> Tool Essenziali</a>
+        <a href="#s3"  class="toc-item"><span class="num">03</span> Clonare & Dumpare Repo</a>
+        <a href="#s4"  class="toc-item"><span class="num">04</span> Esplorare la Cronologia</a>
+        <a href="#s5"  class="toc-item"><span class="num">05</span> Analisi dei Commit</a>
+        <a href="#s6"  class="toc-item"><span class="num">06</span> Diff, Blame & Ricerca</a>
+        <a href="#s7"  class="toc-item"><span class="num">07</span> Branch, Tag & Ref</a>
+        <a href="#s8"  class="toc-item"><span class="num">08</span> Trovare Segreti & Credenziali</a>
+        <a href="#s9"  class="toc-item"><span class="num">09</span> Recuperare Dati Cancellati</a>
+        <a href="#s10" class="toc-item"><span class="num">10</span> Git Objects: blob, tree, commit</a>
+        <a href="#s11" class="toc-item"><span class="num">11</span> .git esposto su Web Server</a>
+        <a href="#s12" class="toc-item"><span class="num">12</span> GitHub API & Enum Remota</a>
+        <a href="#s13" class="toc-item"><span class="num">13</span> Stash, Submodule & Worktree</a>
+        <a href="#s14" class="toc-item"><span class="num">14</span> Edge Cases & Trappole CTF</a>
+        <a href="#s15" class="toc-item"><span class="num">15</span> Esempi Pratici Completi</a>
+        <a href="#s16" class="toc-item"><span class="num">16</span> Cheatsheet Mega-Rapido</a>
+    </div>
+</nav>
+
+<main class="container">
+
+<!-- ==================== SEZIONE 1 ==================== -->
+<section id="s1" class="section">
+    <h2 class="section-title">🏗️ 1. Come Funziona Git Internamente</h2>
+
+    <p>Git è fondamentalmente un <strong>database di oggetti content-addressed</strong>. Ogni file, directory e commit è un oggetto identificato dal suo hash SHA-1. Capire questa struttura è essenziale per le CTF forensics.</p>
+
+    <h3>📐 Struttura della directory .git</h3>
+    <div class="visual-box">
+<pre style="color:var(--text-secondary);">
+  .git/
+  ├── <span style="color:var(--accent-green)">HEAD</span>                   <span style="color:#6a737d">← punta al branch corrente (es. ref: refs/heads/main)</span>
+  ├── <span style="color:var(--accent-green)">config</span>                 <span style="color:#6a737d">← config del repo (remote URL, user, ecc.)</span>
+  ├── <span style="color:var(--accent-green)">description</span>            <span style="color:#6a737d">← descrizione del repo (usato da gitweb)</span>
+  ├── <span style="color:var(--accent-green)">index</span>                  <span style="color:#6a737d">← staging area (file pronti per commit)</span>
+  ├── <span style="color:var(--accent-cyan)">objects/</span>               <span style="color:#6a737d">← TUTTI gli oggetti (blob, tree, commit, tag)</span>
+  │   ├── <span style="color:var(--accent-cyan)">ab/</span>                <span style="color:#6a737d">← primi 2 char dell'hash SHA-1</span>
+  │   │   └── cdef1234...    <span style="color:#6a737d">← il file oggetto (compresso con zlib)</span>
+  │   ├── <span style="color:var(--accent-cyan)">info/</span>
+  │   └── <span style="color:var(--accent-cyan)">pack/</span>              <span style="color:#6a737d">← oggetti impacchettati (.pack + .idx)</span>
+  ├── <span style="color:var(--accent-yellow)">refs/</span>                  <span style="color:#6a737d">← riferimenti (branch, tag)</span>
+  │   ├── <span style="color:var(--accent-yellow)">heads/</span>             <span style="color:#6a737d">← branch locali (main, develop, ecc.)</span>
+  │   │   └── main           <span style="color:#6a737d">← contiene hash SHA-1 dell'ultimo commit</span>
+  │   ├── <span style="color:var(--accent-yellow)">remotes/</span>           <span style="color:#6a737d">← branch remoti (origin/main)</span>
+  │   └── <span style="color:var(--accent-yellow)">tags/</span>              <span style="color:#6a737d">← tag (v1.0, release, ecc.)</span>
+  ├── <span style="color:var(--accent-orange)">logs/</span>                  <span style="color:#6a737d">← reflog: cronologia di OGNI modifica ai ref</span>
+  │   ├── HEAD
+  │   └── refs/heads/main
+  ├── <span style="color:var(--accent-purple)">hooks/</span>                 <span style="color:#6a737d">← script eseguiti su eventi (pre-commit, ecc.)</span>
+  ├── <span style="color:var(--accent-red)">COMMIT_EDITMSG</span>         <span style="color:#6a737d">← ultimo messaggio di commit</span>
+  ├── <span style="color:var(--accent-red)">ORIG_HEAD</span>              <span style="color:#6a737d">← HEAD prima dell'ultimo rebase/merge/reset</span>
+  ├── <span style="color:var(--accent-red)">MERGE_HEAD</span>             <span style="color:#6a737d">← HEAD del branch in merge (se in corso)</span>
+  └── <span style="color:var(--accent-red)">stash</span>                  <span style="color:#6a737d">← ref allo stash (modifiche salvate temporaneamente)</span>
+</pre>
+    </div>
+
+    <h3>📦 Tipi di Oggetti Git</h3>
+    <table>
+        <tr><th>Tipo</th><th>Contiene</th><th>Identificato da</th><th>Utile per CTF</th></tr>
+        <tr><td><strong>blob</strong></td><td>Contenuto di un file (raw bytes)</td><td>SHA-1 del contenuto</td><td>Recuperare file cancellati</td></tr>
+        <tr><td><strong>tree</strong></td><td>Lista di blob e sub-tree (= directory)</td><td>SHA-1 della struttura</td><td>Vedere la struttura di un vecchio commit</td></tr>
+        <tr><td><strong>commit</strong></td><td>Autore, data, messaggio, puntatore a tree e parent commit</td><td>SHA-1 dei metadati</td><td>Trovare info nascoste nei messaggi/autore</td></tr>
+        <tr><td><strong>tag</strong></td><td>Puntatore a un commit con nome e messaggio opzionale</td><td>SHA-1</td><td>Versioni nascoste, messaggi nei tag</td></tr>
+    </table>
+
+    <div class="card info">
+        <div class="card-header">🔑 Concetto chiave per le CTF</div>
+        <p>Git <strong>non cancella mai veramente nulla</strong> (fino al garbage collection). Anche dopo <span class="il">git reset --hard</span>, <span class="il">git rebase</span>, o <span class="il">git branch -D</span>, gli oggetti rimangono nel database <span class="il">.git/objects/</span> e sono recuperabili tramite il <strong>reflog</strong> o direttamente dagli hash. Questo è il fondamento della forensics Git.</p>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 2 ==================== -->
+<section id="s2" class="section">
+    <h2 class="section-title">🧰 2. Tool Essenziali</h2>
+    <div class="tool-grid">
+        <div class="tool-card"><div class="tool-name">git (CLI)</div><div class="tool-desc">Il tool principale. log, show, diff, reflog, fsck, cat-file coprono il 90% dei casi.</div></div>
+        <div class="tool-card"><div class="tool-name">git-dumper</div><div class="tool-desc">Dumpa repository .git esposti su web server. Ricostruisce il repo completo da URL.</div></div>
+        <div class="tool-card"><div class="tool-name">GitTools</div><div class="tool-desc">Suite: Dumper + Extractor + Finder. Trova e dumpa .git esposti, estrae commit.</div></div>
+        <div class="tool-card"><div class="tool-name">truffleHog</div><div class="tool-desc">Cerca segreti (API key, password, token) in tutta la cronologia del repo con regex ed entropia.</div></div>
+        <div class="tool-card"><div class="tool-name">gitleaks</div><div class="tool-desc">Scanner di segreti moderno e veloce. Supporta regole custom e pre-commit hook.</div></div>
+        <div class="tool-card"><div class="tool-name">git-secrets</div><div class="tool-desc">AWS tool per prevenire commit di segreti. Utile anche per scansionare la history.</div></div>
+        <div class="tool-card"><div class="tool-name">gitjacker</div><div class="tool-desc">Trova e scarica .git esposti da web. Più veloce di git-dumper in alcuni casi.</div></div>
+        <div class="tool-card"><div class="tool-name">gh (GitHub CLI)</div><div class="tool-desc">CLI ufficiale GitHub. Accesso a issue, PR, release, gist, API da terminale.</div></div>
+        <div class="tool-card"><div class="tool-name">gitrob / shhgit</div><div class="tool-desc">Scansionano organizzazioni GitHub per file sensibili esposti pubblicamente.</div></div>
+        <div class="tool-card"><div class="tool-name">tig</div><div class="tool-desc">Interfaccia terminale interattiva per navigare la git history. Molto più leggibile di git log.</div></div>
+        <div class="tool-card"><div class="tool-name">gitk / git gui</div><div class="tool-desc">GUI inclusa con Git. Utile per visualizzare branch e merge graficamente.</div></div>
+        <div class="tool-card"><div class="tool-name">curl + jq</div><div class="tool-desc">Per interrogare la GitHub REST/GraphQL API direttamente. jq per parsare il JSON.</div></div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 3 ==================== -->
+<section id="s3" class="section">
+    <h2 class="section-title">📥 3. Clonare & Dumpare Repository</h2>
+
+    <h3>📂 Clone da remoto (normale)</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Bash</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># Clone standard (solo branch default)</span>
+<span class="prompt">$</span> git clone https://github.com/user/repo.git
+
+<span class="cm"># Clone con TUTTA la history e TUTTI i branch</span>
+<span class="prompt">$</span> git clone --mirror https://github.com/user/repo.git
+<span class="cm"># Questo scarica TUTTO: branch, tag, refs, oggetti</span>
+
+<span class="cm"># Clone superficiale (solo ultimo commit — utile per repo enormi)</span>
+<span class="prompt">$</span> git clone --depth 1 https://github.com/user/repo.git
+
+<span class="cm"># Clone con branch specifico</span>
+<span class="prompt">$</span> git clone -b develop https://github.com/user/repo.git
+
+<span class="cm"># Dopo il clone, assicurati di avere tutti i branch remoti localmente:</span>
+<span class="prompt">$</span> cd repo
+<span class="prompt">$</span> git branch -a                          <span class="cm"># lista tutti i branch (locali + remoti)</span>
+<span class="prompt">$</span> git fetch --all                        <span class="cm"># scarica tutti i branch remoti</span>
+<span class="prompt">$</span> for b in $(git branch -r | grep -v HEAD); do git checkout --track "$b"; done
+<span class="cm"># ↑ Crea un branch locale per ogni branch remoto</span>
+
+<span class="cm"># Scarica anche i tag</span>
+<span class="prompt">$</span> git fetch --tags</pre>
+    </div>
+
+    <h3>🌐 Dumpare .git esposto su web server</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Bash — git-dumper</span><span class="badge badge-bash">Linux</span></div>
+        <pre><span class="cm"># ===== DETECTION: il .git è esposto? =====</span>
+<span class="prompt">$</span> curl -s http://target.ctf/.git/HEAD
+<span class="out">ref: refs/heads/main</span>    <span class="cm">← .git ESPOSTO!</span>
+
+<span class="prompt">$</span> curl -s http://target.ctf/.git/config
+<span class="out">[core]
+    repositoryformatversion = 0
+    ...</span>
+
+<span class="cm"># Controlla anche:</span>
+<span class="prompt">$</span> curl -s http://target.ctf/.git/logs/HEAD
+<span class="prompt">$</span> curl -s http://target.ctf/.git/refs/heads/main
+
+<span class="cm"># ===== DUMP con git-dumper =====</span>
+<span class="prompt">$</span> pip install git-dumper
+<span class="prompt">$</span> git-dumper http://target.ctf/.git/ ./dumped_repo
+<span class="cm"># Scarica TUTTO il .git e ricostruisce il repo</span>
+
+<span class="prompt">$</span> cd dumped_repo
+<span class="prompt">$</span> git log --oneline         <span class="cm"># ora funziona!</span>
+<span class="prompt">$</span> git checkout -- .         <span class="cm"># ricostruisci i file</span>
+
+<span class="cm"># ===== DUMP con GitTools =====</span>
+<span class="prompt">$</span> git clone https://github.com/internetwache/GitTools
+<span class="prompt">$</span> ./GitTools/Dumper/gitdumper.sh http://target.ctf/.git/ ./dumped
+
+<span class="cm"># Poi estrai i file da tutti i commit:</span>
+<span class="prompt">$</span> ./GitTools/Extractor/extractor.sh ./dumped ./extracted
+<span class="cm"># Crea una cartella per ogni commit con i file di quel commit</span>
+
+<span class="cm"># ===== DUMP con gitjacker =====</span>
+<span class="prompt">$</span> gitjacker http://target.ctf/
+
+<span class="cm"># ===== DUMP MANUALE (se i tool falliscono) =====</span>
+<span class="prompt">$</span> mkdir -p .git/objects .git/refs/heads
+<span class="prompt">$</span> curl http://target.ctf/.git/HEAD > .git/HEAD
+<span class="prompt">$</span> curl http://target.ctf/.git/config > .git/config
+<span class="prompt">$</span> curl http://target.ctf/.git/refs/heads/main > .git/refs/heads/main
+<span class="cm"># Poi scarica gli oggetti uno per uno (vedi Sezione 10)</span></pre>
+    </div>
+
+    <div class="card warning">
+        <div class="card-header">⚠️ Directory listing disabilitato ma .git accessibile</div>
+        <p>Anche se <span class="il">http://target.ctf/.git/</span> restituisce 403 (Forbidden), i singoli file potrebbero essere accessibili! Testa sempre <span class="il">.git/HEAD</span> e <span class="il">.git/config</span> direttamente.</p>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 4 ==================== -->
+<section id="s4" class="section">
+    <h2 class="section-title">📜 4. Esplorare la Cronologia</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">git log — Tutte le varianti</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># ===== LOG BASE =====</span>
+<span class="prompt">$</span> git log                                <span class="cm"># log completo</span>
+<span class="prompt">$</span> git log --oneline                      <span class="cm"># compatto (1 riga per commit)</span>
+<span class="prompt">$</span> git log --oneline --all                <span class="cm"># TUTTI i branch!</span>
+<span class="prompt">$</span> git log --oneline --all --graph        <span class="cm"># con grafo ASCII dei branch</span>
+<span class="prompt">$</span> git log -n 20                          <span class="cm"># ultimi 20 commit</span>
+
+<span class="cm"># ===== LOG CON DETTAGLI =====</span>
+<span class="prompt">$</span> git log --stat                         <span class="cm"># file modificati per commit</span>
+<span class="prompt">$</span> git log --name-only                    <span class="cm"># solo nomi file modificati</span>
+<span class="prompt">$</span> git log --name-status                  <span class="cm"># nomi + tipo (A=added, M=modified, D=deleted)</span>
+<span class="prompt">$</span> git log -p                             <span class="cm"># log + DIFF COMPLETO di ogni commit</span>
+<span class="prompt">$</span> git log --all -p                       <span class="cm"># diff di OGNI commit su OGNI branch</span>
+
+<span class="cm"># ===== FORMATI PERSONALIZZATI =====</span>
+<span class="prompt">$</span> git log --pretty=format:'%H | %an | %ae | %ad | %s'
+<span class="cm"># %H  = hash completo         %h  = hash corto</span>
+<span class="cm"># %an = author name           %ae = author email</span>
+<span class="cm"># %cn = committer name        %ce = committer email</span>
+<span class="cm"># %ad = author date           %cd = committer date</span>
+<span class="cm"># %s  = subject (messaggio)   %b  = body</span>
+<span class="cm"># %T  = tree hash             %P  = parent hash</span>
+
+<span class="cm"># Esempio CTF: estrai tutti gli autori/email</span>
+<span class="prompt">$</span> git log --all --pretty=format:'%an <%ae>' | sort -u
+<span class="out">Alice <alice@company.com>
+Bob <bob@secret-project.com>
+flag_hider <flag{g1t_auth0r_1nf0}@ctf.com></span>    <span class="cm">← FLAG NELL'EMAIL!</span>
+
+<span class="cm"># ===== FILTRARE =====</span>
+<span class="prompt">$</span> git log --author="Alice"               <span class="cm"># solo commit di Alice</span>
+<span class="prompt">$</span> git log --after="2024-01-01"           <span class="cm"># dopo una data</span>
+<span class="prompt">$</span> git log --before="2024-06-01"
+<span class="prompt">$</span> git log -- flag.txt                    <span class="cm"># solo commit che toccano flag.txt</span>
+<span class="prompt">$</span> git log --all -- '*.py'                <span class="cm"># solo commit che toccano file Python</span>
+<span class="prompt">$</span> git log --all --diff-filter=D -- .     <span class="cm"># solo file CANCELLATI</span>
+
+<span class="cm"># ===== CERCARE NEI MESSAGGI DI COMMIT =====</span>
+<span class="prompt">$</span> git log --all --grep="flag"            <span class="cm"># commit il cui messaggio contiene "flag"</span>
+<span class="prompt">$</span> git log --all --grep="password"
+<span class="prompt">$</span> git log --all --grep="secret"
+<span class="prompt">$</span> git log --all --grep="key"
+<span class="prompt">$</span> git log --all --grep="oops"            <span class="cm"># "oops" = qualcuno ha rimosso qualcosa!</span>
+<span class="prompt">$</span> git log --all --grep="remove"
+<span class="prompt">$</span> git log --all --grep="delete"
+<span class="prompt">$</span> git log --all --grep="revert"</pre>
+    </div>
+
+    <div class="card tip">
+        <div class="card-header">💡 La flag è spesso in un commit vecchio o cancellato</div>
+        <p>La strategia #1 nelle CTF Git: <span class="il">git log --all -p | grep -i flag</span>. Cerca il pattern della flag in TUTTO il diff di TUTTI i branch. Se è stata aggiunta e poi rimossa, la trovi nel commit che l'ha aggiunta.</p>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 5 ==================== -->
+<section id="s5" class="section">
+    <h2 class="section-title">🔬 5. Analisi dei Commit</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">git show — Esaminare un commit</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># ===== VEDERE UN COMMIT SPECIFICO =====</span>
+<span class="prompt">$</span> git show <span class="hash">abc1234</span>
+<span class="out">commit abc1234def5678...
+Author: Alice &lt;alice@ctf.com&gt;
+Date:   Mon Jan 15 13:37:00 2024 +0100
+
+    Added the secret configuration
+
+diff --git a/config.py b/config.py
+<span class="add">+SECRET_KEY = "flag{g1t_sh0w_ftw}"</span></span>
+
+<span class="cm"># ===== SOLO IL MESSAGGIO =====</span>
+<span class="prompt">$</span> git show -s <span class="hash">abc1234</span>                   <span class="cm"># senza diff</span>
+<span class="prompt">$</span> git show -s --format='%B' <span class="hash">abc1234</span>    <span class="cm"># solo body del messaggio</span>
+
+<span class="cm"># ===== SOLO I FILE MODIFICATI =====</span>
+<span class="prompt">$</span> git show --stat <span class="hash">abc1234</span>
+<span class="prompt">$</span> git show --name-only <span class="hash">abc1234</span>
+
+<span class="cm"># ===== VEDERE UN FILE A UN COMMIT SPECIFICO =====</span>
+<span class="prompt">$</span> git show <span class="hash">abc1234</span>:flag.txt             <span class="cm"># contenuto del file a quel commit</span>
+<span class="prompt">$</span> git show <span class="hash">abc1234</span>:config/database.yml
+<span class="prompt">$</span> git show <span class="hash">abc1234</span>:.env                  <span class="cm"># file .env a quel commit!</span>
+
+<span class="cm"># ===== VEDERE TUTTI I FILE A UN COMMIT =====</span>
+<span class="prompt">$</span> git ls-tree -r <span class="hash">abc1234</span>               <span class="cm"># lista tutti i file (con hash blob)</span>
+<span class="prompt">$</span> git ls-tree -r --name-only <span class="hash">abc1234</span>  <span class="cm"># solo nomi</span>
+<span class="out">100644 blob 9a8b7c... .env
+100644 blob 1f2e3d... app.py
+100644 blob 4d5e6f... flag.txt</span>
+
+<span class="cm"># ===== ESTRARRE TUTTI I FILE DI UN VECCHIO COMMIT =====</span>
+<span class="prompt">$</span> git checkout <span class="hash">abc1234</span> -- .             <span class="cm"># ripristina TUTTI i file a quel commit</span>
+<span class="cm"># ATTENZIONE: modifica il working directory!</span>
+
+<span class="cm"># Alternativa sicura: esporta in una cartella</span>
+<span class="prompt">$</span> git archive <span class="hash">abc1234</span> | tar -x -C /tmp/old_version/
+
+<span class="cm"># ===== INFORMAZIONI SULL'AUTORE =====</span>
+<span class="prompt">$</span> git show -s --format='Author: %an <%ae>%nCommitter: %cn <%ce>%nDate: %ad%nGPG: %GG' <span class="hash">abc1234</span>
+<span class="cm"># L'autore e il committer possono essere DIVERSI!</span>
+<span class="cm"># Author = chi ha scritto il codice</span>
+<span class="cm"># Committer = chi ha applicato il commit (es. dopo cherry-pick/rebase)</span>
+
+<span class="cm"># ===== PARENT COMMITS =====</span>
+<span class="prompt">$</span> git show -s --format='%P' <span class="hash">abc1234</span>    <span class="cm"># hash dei parent</span>
+<span class="prompt">$</span> git cat-file -p <span class="hash">abc1234</span>              <span class="cm"># contenuto raw dell'oggetto commit</span>
+<span class="out">tree 9f8e7d6c5b4a3210...
+parent a0b1c2d3e4f5...
+author Alice &lt;alice@ctf.com&gt; 1705315020 +0100
+committer Alice &lt;alice@ctf.com&gt; 1705315020 +0100
+
+Added the secret configuration</span></pre>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case: Author vs Committer diversi</div>
+        <p>In Git l'autore e il committer possono essere persone diverse. Dopo un <span class="il">rebase</span>, <span class="il">cherry-pick</span>, o <span class="il">commit --amend</span>, il committer cambia ma l'autore originale rimane. Nelle CTF, la flag potrebbe essere nascosta nel <strong>campo committer</strong>, che <span class="il">git log</span> standard non mostra!</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="prompt">$</span> git log --all --format='%H | A: %an <%ae> | C: %cn <%ce>'
+<span class="out">abc1234 | A: Alice &lt;alice@normal.com&gt; | C: <span class="hi">flag{hidden_committer}</span> &lt;flag@ctf.com&gt;</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 6 ==================== -->
+<section id="s6" class="section">
+    <h2 class="section-title">🔍 6. Diff, Blame & Ricerca nel Codice</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">git diff & git blame</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># ===== DIFF TRA COMMIT =====</span>
+<span class="prompt">$</span> git diff <span class="hash">abc1234</span> <span class="hash">def5678</span>              <span class="cm"># differenze tra due commit</span>
+<span class="prompt">$</span> git diff <span class="hash">abc1234</span> <span class="hash">def5678</span> -- flag.txt  <span class="cm"># differenze su un file specifico</span>
+<span class="prompt">$</span> git diff HEAD~5 HEAD                  <span class="cm"># ultimi 5 commit</span>
+<span class="prompt">$</span> git diff main develop                 <span class="cm"># tra due branch</span>
+
+<span class="cm"># ===== CERCARE NEL CODICE (tutti i commit!) =====</span>
+
+<span class="cm"># git log -S: cerca le modifiche che AGGIUNGONO o RIMUOVONO una stringa</span>
+<span class="prompt">$</span> git log --all -S "flag{" -p
+<span class="cm"># ↑ POTENTISSIMO! Trova il commit esatto dove "flag{" è stato aggiunto/rimosso</span>
+
+<span class="prompt">$</span> git log --all -S "password" -p
+<span class="prompt">$</span> git log --all -S "SECRET_KEY" -p
+<span class="prompt">$</span> git log --all -S "API_KEY" -p
+
+<span class="cm"># git log -G: come -S ma con REGEX</span>
+<span class="prompt">$</span> git log --all -G "flag\{.*\}" -p
+<span class="prompt">$</span> git log --all -G "-----BEGIN.*KEY" -p    <span class="cm"># chiavi private</span>
+<span class="prompt">$</span> git log --all -G "[A-Za-z0-9]{32,}" -p  <span class="cm"># stringhe lunghe (token?)</span>
+
+<span class="cm"># ===== GREP nel codice di TUTTI i commit =====</span>
+<span class="prompt">$</span> git grep "flag{" $(git rev-list --all)
+<span class="out"><span class="hash">abc1234</span>:config.py:SECRET = "flag{gr3p_4ll_c0mm1ts}"</span>
+
+<span class="prompt">$</span> git grep -i "password" $(git rev-list --all)
+<span class="prompt">$</span> git grep -i "secret" $(git rev-list --all)
+<span class="prompt">$</span> git grep -i "token" $(git rev-list --all)
+
+<span class="cm"># Se troppi risultati, limita:</span>
+<span class="prompt">$</span> git grep "flag" $(git rev-list --all) -- '*.py' '*.txt' '*.env'
+
+<span class="cm"># ===== BLAME: chi ha scritto ogni riga =====</span>
+<span class="prompt">$</span> git blame flag.txt
+<span class="out"><span class="hash">abc1234</span> (Alice 2024-01-15 13:37:00 +0100 1) This file contains the flag
+<span class="hash">def5678</span> (Bob   2024-01-16 14:00:00 +0100 2) The flag has been removed for security
+<span class="hash">abc1234</span> (Alice 2024-01-15 13:37:00 +0100 3) ...</span>
+
+<span class="cm"># Blame con i commit originali (prima di rebase/move)</span>
+<span class="prompt">$</span> git blame -C flag.txt                <span class="cm"># detect copie tra file</span>
+<span class="prompt">$</span> git blame -C -C -C flag.txt          <span class="cm"># detect più aggressivo</span></pre>
+    </div>
+
+    <div class="card tip">
+        <div class="card-header">💡 La ricerca definitiva per CTF</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash — One-liner per trovare flag</span></div>
+            <pre><span class="cm"># Cerca "flag" in OGNI versione di OGNI file in OGNI branch</span>
+<span class="prompt">$</span> git log --all -p | grep -iE "flag\{|ctf\{|key[=:]|password[=:]|secret[=:]|token[=:]"
+
+<span class="cm"># Oppure con git grep (più veloce)</span>
+<span class="prompt">$</span> git grep -il "flag{" $(git rev-list --all) 2>/dev/null | head -20
+
+<span class="cm"># Cerca nella diff (cosa è stato AGGIUNTO che contiene "flag")</span>
+<span class="prompt">$</span> git log --all -p | grep "^\+" | grep -i "flag"</pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 7 ==================== -->
+<section id="s7" class="section">
+    <h2 class="section-title">🌿 7. Branch, Tag & Ref</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Branch, Tag, Ref</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># ===== BRANCH =====</span>
+<span class="prompt">$</span> git branch                             <span class="cm"># branch locali</span>
+<span class="prompt">$</span> git branch -a                          <span class="cm"># locali + remoti</span>
+<span class="prompt">$</span> git branch -r                          <span class="cm"># solo remoti</span>
+<span class="prompt">$</span> git branch -v                          <span class="cm"># con ultimo commit per branch</span>
+
+<span class="cm"># Cambia branch per esplorare</span>
+<span class="prompt">$</span> git checkout develop
+<span class="prompt">$</span> git checkout feature/secret-stuff
+<span class="prompt">$</span> git checkout origin/hidden-branch      <span class="cm"># branch remoto non tracciato</span>
+
+<span class="cm"># ===== TAG =====</span>
+<span class="prompt">$</span> git tag                                <span class="cm"># lista tutti i tag</span>
+<span class="prompt">$</span> git tag -l "v*"                        <span class="cm"># solo tag che matchano un pattern</span>
+<span class="prompt">$</span> git show v1.0                          <span class="cm"># contenuto del tag</span>
+<span class="prompt">$</span> git show v1.0 --format='%B'            <span class="cm"># messaggio del tag (flag nascosta?)</span>
+
+<span class="cm"># Tag annotati hanno un messaggio proprio:</span>
+<span class="prompt">$</span> git for-each-ref refs/tags --format='%(refname:short) %(subject) %(body)'
+<span class="out">v1.0 Release 1.0
+v2.0 Release 2.0 
+<span class="hi">secret-tag The flag is flag{t4g_m3ssag3}</span></span>
+
+<span class="cm"># Checkout a un tag</span>
+<span class="prompt">$</span> git checkout v1.0
+
+<span class="cm"># ===== TUTTI I REF (branch + tag + stash + note) =====</span>
+<span class="prompt">$</span> git for-each-ref --format='%(refname) %(objectname:short) %(subject)'
+<span class="cm"># Mostra OGNI riferimento nel repo</span>
+
+<span class="cm"># ===== REF NASCOSTI =====</span>
+<span class="prompt">$</span> ls .git/refs/                          <span class="cm"># esplora manualmente</span>
+<span class="prompt">$</span> find .git/refs -type f -exec echo {} \; -exec cat {} \;
+<span class="cm"># A volte ci sono ref custom come refs/ctf/flag</span>
+
+<span class="cm"># ===== NOTE (spesso ignorate!) =====</span>
+<span class="prompt">$</span> git notes list                         <span class="cm"># lista le note</span>
+<span class="prompt">$</span> git log --show-notes                   <span class="cm"># mostra le note nei log</span>
+<span class="prompt">$</span> git notes show <span class="hash">abc1234</span>                 <span class="cm"># nota associata a un commit</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 8 ==================== -->
+<section id="s8" class="section">
+    <h2 class="section-title">🔑 8. Trovare Segreti & Credenziali</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Bash — Ricerca manuale di segreti</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># ===== RICERCA MANUALE =====</span>
+
+<span class="cm"># Cerca in TUTTA la history</span>
+<span class="prompt">$</span> git log --all -p | grep -iE \
+    "password|passwd|secret|api.?key|token|private.?key|credentials|flag\{"
+
+<span class="cm"># Cerca file sensibili che sono mai esistiti</span>
+<span class="prompt">$</span> git log --all --name-only --diff-filter=A | grep -iE \
+    "\.env|\.pem|\.key|id_rsa|\.p12|shadow|htpasswd|wp-config|config\.py|secrets"
+
+<span class="cm"># Cerca file cancellati (aggiunti e poi rimossi)</span>
+<span class="prompt">$</span> git log --all --diff-filter=D --name-only --pretty=format:""  | sort -u
+<span class="out">.env
+config/secrets.yml
+keys/private.pem
+flag.txt</span>                      <span class="cm">← BINGO! File cancellato!</span>
+
+<span class="cm"># Recupera il file cancellato:</span>
+<span class="prompt">$</span> git log --all -- flag.txt             <span class="cm"># trova il commit dove esisteva</span>
+<span class="prompt">$</span> git show <span class="hash">abc1234</span>:flag.txt             <span class="cm"># leggi il contenuto a quel commit</span>
+
+<span class="cm"># Cerca chiavi private</span>
+<span class="prompt">$</span> git grep -l "BEGIN.*PRIVATE KEY" $(git rev-list --all)
+<span class="prompt">$</span> git grep -l "BEGIN RSA" $(git rev-list --all)
+
+<span class="cm"># Cerca hash/token lungo (alta entropia)</span>
+<span class="prompt">$</span> git log --all -p | grep -oE '[A-Za-z0-9+/=]{40,}' | sort -u
+
+<span class="cm"># AWS keys</span>
+<span class="prompt">$</span> git log --all -p | grep -E "AKIA[A-Z0-9]{16}"
+<span class="cm"># GitHub tokens</span>
+<span class="prompt">$</span> git log --all -p | grep -E "ghp_[A-Za-z0-9]{36}"
+<span class="prompt">$</span> git log --all -p | grep -E "github_pat_[A-Za-z0-9_]{82}"</pre>
+    </div>
+
+    <h3>🤖 Tool automatici</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Bash — truffleHog & gitleaks</span><span class="badge badge-bash">Tools</span></div>
+        <pre><span class="cm"># ===== truffleHog =====</span>
+<span class="prompt">$</span> pip install truffleHog
+<span class="prompt">$</span> trufflehog git file://./repo --json
+<span class="prompt">$</span> trufflehog github --org=target-org   <span class="cm"># scansiona un'intera org GitHub</span>
+<span class="prompt">$</span> trufflehog git https://github.com/user/repo.git
+
+<span class="cm"># ===== gitleaks =====</span>
+<span class="prompt">$</span> gitleaks detect -s ./repo -v
+<span class="prompt">$</span> gitleaks detect --source=./repo --report-format=json --report-path=results.json
+<span class="prompt">$</span> gitleaks detect --source=./repo --log-opts="--all"  <span class="cm"># tutti i branch</span>
+
+<span class="out">Finding:     SECRET_KEY = "flag{l34ked_s3cr3t}"
+Secret:      flag{l34ked_s3cr3t}
+RuleID:      generic-api-key
+Entropy:     4.2
+File:        config.py
+Commit:      abc1234def5678
+Author:      Alice
+Date:        2024-01-15</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 9 ==================== -->
+<section id="s9" class="section">
+    <h2 class="section-title">♻️ 9. Recuperare Dati Cancellati</h2>
+
+    <h3>📓 Reflog — La cronologia nascosta</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">git reflog</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># Il reflog registra OGNI cambio di HEAD/branch, anche dopo</span>
+<span class="cm"># reset --hard, rebase, branch -D, ecc.</span>
+<span class="cm"># ⚠️ Disponibile solo su repo LOCALI, non dopo clone!</span>
+
+<span class="prompt">$</span> git reflog
+<span class="out"><span class="hash">abc1234</span> HEAD@{0}: commit: Removed the flag (oops)
+<span class="hash">def5678</span> HEAD@{1}: commit: <span class="hi">Added the flag temporarily</span>
+<span class="hash">111aaa</span> HEAD@{2}: commit: Initial commit</span>
+
+<span class="cm"># Guarda il commit "rimosso":</span>
+<span class="prompt">$</span> git show <span class="hash">def5678</span>
+<span class="out"><span class="add">+FLAG = "flag{r3fl0g_s4v3s_th3_d4y}"</span></span>
+
+<span class="cm"># Reflog di un branch specifico</span>
+<span class="prompt">$</span> git reflog show main
+<span class="prompt">$</span> git reflog show develop
+
+<span class="cm"># Reflog con date</span>
+<span class="prompt">$</span> git reflog --date=iso
+
+<span class="cm"># Ripristinare uno stato vecchio</span>
+<span class="prompt">$</span> git checkout HEAD@{5}                 <span class="cm"># vai allo stato 5 passi fa</span>
+<span class="prompt">$</span> git checkout <span class="hash">def5678</span>                   <span class="cm"># vai a un commit specifico dal reflog</span></pre>
+    </div>
+
+    <h3>🩺 git fsck — Trova oggetti orfani</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">git fsck</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># fsck trova oggetti che non sono referenziati da nessun branch/tag</span>
+<span class="cm"># = commit "persi" dopo reset, rebase, branch cancellati</span>
+
+<span class="prompt">$</span> git fsck --unreachable
+<span class="out">unreachable commit <span class="hash">aaa111bbb222ccc333</span>
+unreachable blob <span class="hash">ddd444eee555fff666</span>
+unreachable tree <span class="hash">777888999000aaa111</span></span>
+
+<span class="cm"># Guarda cosa contengono:</span>
+<span class="prompt">$</span> git show <span class="hash">aaa111bbb222ccc333</span>           <span class="cm"># commit orfano</span>
+<span class="prompt">$</span> git cat-file -p <span class="hash">ddd444eee555fff666</span>   <span class="cm"># blob orfano (file perso!)</span>
+
+<span class="cm"># Solo i commit orfani</span>
+<span class="prompt">$</span> git fsck --unreachable --no-reflogs | grep commit
+<span class="cm"># E poi esamina ognuno</span>
+<span class="prompt">$</span> git fsck --unreachable --no-reflogs | grep commit | awk '{print $3}' | \
+    xargs -I{} git show {} -s --format='%H %s'
+<span class="out"><span class="hash">aaa111...</span> This commit had the real flag
+<span class="hash">bbb222...</span> Temporary debug commit</span>
+
+<span class="cm"># ===== TROVARE TUTTI I BLOB (file) ORFANI =====</span>
+<span class="prompt">$</span> git fsck --unreachable | grep blob | awk '{print $3}' | while read h; do
+    echo "=== $h ==="
+    git cat-file -p "$h" | head -5
+    echo
+done
+
+<span class="cm"># ===== DANGLING vs UNREACHABLE =====</span>
+<span class="prompt">$</span> git fsck --dangling                   <span class="cm"># oggetti senza riferimento diretto</span>
+<span class="prompt">$</span> git fsck --lost-found                 <span class="cm"># copia gli oggetti in .git/lost-found/</span>
+<span class="prompt">$</span> ls .git/lost-found/other/             <span class="cm"># blob persi</span>
+<span class="prompt">$</span> ls .git/lost-found/commit/            <span class="cm"># commit persi</span></pre>
+    </div>
+
+    <h3>🗑️ Recuperare branch cancellati</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Bash</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># Se il branch è stato cancellato ma il reflog esiste:</span>
+<span class="prompt">$</span> git reflog | grep "secret-branch"
+<span class="out"><span class="hash">abc1234</span> HEAD@{15}: checkout: moving from secret-branch to main</span>
+
+<span class="prompt">$</span> git checkout -b secret-branch <span class="hash">abc1234</span>  <span class="cm"># ricrea il branch!</span>
+
+<span class="cm"># Se il reflog non aiuta, usa fsck:</span>
+<span class="prompt">$</span> git fsck --unreachable | grep commit | awk '{print $3}' | \
+    xargs -I{} git log --oneline -1 {}
+<span class="cm"># Trova il commit giusto e ricrea il branch da lì</span></pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 10 ==================== -->
+<section id="s10" class="section">
+    <h2 class="section-title">⚙️ 10. Git Objects: blob, tree, commit (Livello Basso)</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">git cat-file — Il coltellino svizzero</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># ===== ISPEZIONARE QUALSIASI OGGETTO GIT =====</span>
+
+<span class="cm"># Tipo dell'oggetto</span>
+<span class="prompt">$</span> git cat-file -t <span class="hash">abc1234</span>
+<span class="out">commit</span>
+
+<span class="cm"># Dimensione</span>
+<span class="prompt">$</span> git cat-file -s <span class="hash">abc1234</span>
+<span class="out">243</span>
+
+<span class="cm"># Contenuto human-readable</span>
+<span class="prompt">$</span> git cat-file -p <span class="hash">abc1234</span>
+
+<span class="cm"># ===== COMMIT OBJECT =====</span>
+<span class="prompt">$</span> git cat-file -p <span class="hash">abc1234</span>
+<span class="out">tree <span class="hash">9f8e7d6c5b4a3210...</span>
+parent <span class="hash">a0b1c2d3e4f5...</span>
+author Alice &lt;alice@ctf.com&gt; 1705315020 +0100
+committer Bob &lt;bob@ctf.com&gt; 1705315020 +0100
+
+Commit message here</span>
+
+<span class="cm"># ===== TREE OBJECT =====</span>
+<span class="prompt">$</span> git cat-file -p <span class="hash">9f8e7d6c5b4a3210</span>
+<span class="out">100644 blob <span class="hash">1a2b3c4d5e...</span>    .env
+100644 blob <span class="hash">6f7a8b9c0d...</span>    app.py
+040000 tree <span class="hash">e1f2a3b4c5...</span>    src/</span>
+<span class="cm"># 100644 = file normale, 100755 = eseguibile, 040000 = directory</span>
+<span class="cm"># 120000 = symlink!</span>
+
+<span class="cm"># ===== BLOB OBJECT =====</span>
+<span class="prompt">$</span> git cat-file -p <span class="hash">1a2b3c4d5e</span>
+<span class="out">SECRET_KEY=flag{bl0b_f0r3ns1cs}
+DATABASE_URL=postgres://user:pass@localhost/db</span>
+
+<span class="cm"># ===== ELENCARE TUTTI GLI OGGETTI NEL REPO =====</span>
+<span class="prompt">$</span> git rev-list --objects --all
+<span class="cm"># Ogni riga: hash [nome_file_associato]</span>
+
+<span class="cm"># Solo i blob (file)</span>
+<span class="prompt">$</span> git rev-list --objects --all | while read hash name; do
+    type=$(git cat-file -t "$hash" 2>/dev/null)
+    if [ "$type" = "blob" ]; then
+        echo "$hash $name"
+    fi
+done
+
+<span class="cm"># ===== CERCARE "flag" IN TUTTI I BLOB =====</span>
+<span class="prompt">$</span> git rev-list --objects --all | awk '{print $1}' | while read h; do
+    if [ "$(git cat-file -t $h 2>/dev/null)" = "blob" ]; then
+        content=$(git cat-file -p $h 2>/dev/null)
+        if echo "$content" | grep -qi "flag{"; then
+            echo "FOUND in blob $h:"
+            echo "$content" | grep -i "flag{"
+        fi
+    fi
+done</pre>
+    </div>
+
+    <h3>🔧 Leggere oggetti raw da .git/objects/</h3>
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Python — Decompressione manuale</span><span class="badge badge-py">Python</span></div>
+        <pre><span class="kw">import</span> zlib, os, hashlib
+
+<span class="cm"># Gli oggetti in .git/objects/ sono compressi con zlib</span>
+<span class="cm"># Formato: "tipo dimensione\0contenuto"</span>
+
+<span class="kw">def</span> <span class="fn">read_git_object</span>(<span class="var">git_dir</span>, <span class="var">sha</span>):
+    <span class="str">"""Legge e decomprime un oggetto Git dato il suo SHA-1"""</span>
+    <span class="var">path</span> = os.path.<span class="fn">join</span>(<span class="var">git_dir</span>, <span class="str">"objects"</span>, <span class="var">sha</span>[:<span class="num">2</span>], <span class="var">sha</span>[<span class="num">2</span>:])
+    <span class="kw">with</span> <span class="fn">open</span>(<span class="var">path</span>, <span class="str">"rb"</span>) <span class="kw">as</span> f:
+        <span class="var">raw</span> = zlib.<span class="fn">decompress</span>(f.<span class="fn">read</span>())
+
+    <span class="cm"># Separa header e contenuto</span>
+    <span class="var">null_idx</span> = <span class="var">raw</span>.<span class="fn">index</span>(<span class="str">b'\x00'</span>)
+    <span class="var">header</span> = <span class="var">raw</span>[:<span class="var">null_idx</span>].<span class="fn">decode</span>()
+    <span class="var">content</span> = <span class="var">raw</span>[<span class="var">null_idx</span>+<span class="num">1</span>:]
+
+    <span class="var">obj_type</span>, <span class="var">size</span> = <span class="var">header</span>.<span class="fn">split</span>(<span class="str">" "</span>)
+    <span class="kw">return</span> <span class="var">obj_type</span>, <span class="fn">int</span>(<span class="var">size</span>), <span class="var">content</span>
+
+<span class="cm"># Uso:</span>
+<span class="var">t</span>, <span class="var">s</span>, <span class="var">data</span> = <span class="fn">read_git_object</span>(<span class="str">".git"</span>, <span class="str">"abc1234def5678..."</span>)
+<span class="fn">print</span>(<span class="str">f"Tipo: {t}, Size: {s}"</span>)
+<span class="fn">print</span>(<span class="var">data</span>.<span class="fn">decode</span>(errors=<span class="str">"replace"</span>))
+
+<span class="cm"># ===== SCANSIONA TUTTI GLI OGGETTI =====</span>
+<span class="kw">for</span> root, dirs, files <span class="kw">in</span> os.<span class="fn">walk</span>(<span class="str">".git/objects"</span>):
+    <span class="kw">for</span> fname <span class="kw">in</span> files:
+        <span class="kw">if</span> fname == <span class="str">"pack"</span> <span class="kw">or</span> fname.<span class="fn">endswith</span>(<span class="str">".idx"</span>):
+            <span class="kw">continue</span>
+        <span class="var">sha</span> = os.path.<span class="fn">basename</span>(root) + fname
+        <span class="kw">try</span>:
+            <span class="var">t</span>, <span class="var">s</span>, <span class="var">data</span> = <span class="fn">read_git_object</span>(<span class="str">".git"</span>, <span class="var">sha</span>)
+            <span class="kw">if</span> <span class="var">t</span> == <span class="str">"blob"</span> <span class="kw">and</span> <span class="str">b"flag{"</span> <span class="kw">in</span> <span class="var">data</span>:
+                <span class="fn">print</span>(<span class="str">f"🏁 FOUND in {sha}: {data[:200]}"</span>)
+        <span class="kw">except</span>:
+            <span class="kw">pass</span></pre>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Pack files</div>
+        <p>Dopo un <span class="il">git gc</span> o <span class="il">git repack</span>, gli oggetti vengono compressi in <span class="il">.git/objects/pack/*.pack</span>. Per estrarre gli oggetti da un pack file:</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="cm"># Elenca il contenuto di un pack file</span>
+<span class="prompt">$</span> git verify-pack -v .git/objects/pack/pack-*.idx
+
+<span class="cm"># Unpack (estrae tutti gli oggetti come file loose)</span>
+<span class="prompt">$</span> mv .git/objects/pack/pack-*.pack /tmp/
+<span class="prompt">$</span> git unpack-objects < /tmp/pack-*.pack
+
+<span class="cm"># Ora puoi usare cat-file su ogni oggetto</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 11 ==================== -->
+<section id="s11" class="section">
+    <h2 class="section-title">🌐 11. .git Esposto su Web Server</h2>
+
+    <p>Una delle vulnerabilità più comuni nei CTF web: il <span class="il">.git/</span> è accessibile via HTTP. Puoi ricostruire l'intero source code del sito!</p>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Workflow completo</span><span class="badge badge-bash">Bash</span></div>
+        <pre><span class="cm"># ===== STEP 1: DETECTION =====</span>
+<span class="prompt">$</span> curl -s http://target.ctf/.git/HEAD
+<span class="out">ref: refs/heads/main</span>   <span class="cm">← ESPOSTO!</span>
+
+<span class="cm"># Controlla anche se directory listing è attivo:</span>
+<span class="prompt">$</span> curl -s http://target.ctf/.git/
+<span class="cm"># Se mostra il listing, puoi scaricare tutto manualmente</span>
+
+<span class="cm"># ===== STEP 2: DUMP =====</span>
+<span class="prompt">$</span> git-dumper http://target.ctf/.git/ ./repo
+<span class="cm"># Oppure:</span>
+<span class="prompt">$</span> ./GitTools/Dumper/gitdumper.sh http://target.ctf/.git/ ./repo
+
+<span class="cm"># ===== STEP 3: RICOSTRUISCI I FILE =====</span>
+<span class="prompt">$</span> cd repo
+<span class="prompt">$</span> git status
+<span class="out">deleted:    index.php
+deleted:    config.php
+deleted:    flag.txt</span>
+
+<span class="prompt">$</span> git checkout -- .                     <span class="cm"># ripristina TUTTI i file</span>
+<span class="prompt">$</span> ls
+<span class="out">config.php  flag.txt  index.php</span>
+
+<span class="cm"># ===== STEP 4: ANALIZZA LA HISTORY =====</span>
+<span class="prompt">$</span> git log --oneline --all
+<span class="prompt">$</span> git log --all -p | grep -i "flag\|password\|secret"
+
+<span class="cm"># ===== STEP 5: Se git-dumper fallisce, estrai manualmente =====</span>
+
+<span class="cm"># Leggi HEAD per ottenere il branch</span>
+<span class="prompt">$</span> curl -s http://target.ctf/.git/refs/heads/main
+<span class="out">abc1234def5678...</span>
+
+<span class="cm"># Scarica l'oggetto commit</span>
+<span class="prompt">$</span> curl -s http://target.ctf/.git/objects/ab/c1234def5678... -o obj
+<span class="prompt">$</span> python3 -c "import zlib; print(zlib.decompress(open('obj','rb').read()))"
+
+<span class="cm"># Segui il tree → scarica i blob → ricostruisci i file</span></pre>
+    </div>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Python — Dump manuale da .git esposto</span><span class="badge badge-py">Python</span></div>
+        <pre><span class="kw">import</span> requests, zlib, os, re
+
+<span class="var">BASE</span> = <span class="str">"http://target.ctf/.git"</span>
+<span class="var">OUT</span> = <span class="str">"./dumped/.git"</span>
+
+<span class="kw">def</span> <span class="fn">download_object</span>(<span class="var">sha</span>):
+    <span class="var">url</span> = <span class="str">f"{BASE}/objects/{sha[:2]}/{sha[2:]}"</span>
+    <span class="var">r</span> = requests.<span class="fn">get</span>(<span class="var">url</span>)
+    <span class="kw">if</span> <span class="var">r</span>.status_code == <span class="num">200</span>:
+        <span class="var">path</span> = <span class="str">f"{OUT}/objects/{sha[:2]}"</span>
+        os.<span class="fn">makedirs</span>(<span class="var">path</span>, exist_ok=<span class="kw">True</span>)
+        <span class="kw">with</span> <span class="fn">open</span>(<span class="str">f"{path}/{sha[2:]}"</span>, <span class="str">"wb"</span>) <span class="kw">as</span> f:
+            f.write(<span class="var">r</span>.content)
+        <span class="var">data</span> = zlib.<span class="fn">decompress</span>(<span class="var">r</span>.content)
+        <span class="kw">return</span> <span class="var">data</span>
+    <span class="kw">return</span> <span class="kw">None</span>
+
+<span class="cm"># Scarica HEAD e config</span>
+<span class="kw">for</span> f <span class="kw">in</span> [<span class="str">"HEAD"</span>, <span class="str">"config"</span>, <span class="str">"refs/heads/main"</span>, <span class="str">"logs/HEAD"</span>]:
+    <span class="var">r</span> = requests.<span class="fn">get</span>(<span class="str">f"{BASE}/{f}"</span>)
+    <span class="kw">if</span> <span class="var">r</span>.ok:
+        <span class="var">p</span> = <span class="str">f"{OUT}/{f}"</span>
+        os.<span class="fn">makedirs</span>(os.path.<span class="fn">dirname</span>(<span class="var">p</span>), exist_ok=<span class="kw">True</span>)
+        <span class="fn">open</span>(<span class="var">p</span>, <span class="str">"w"</span>).write(<span class="var">r</span>.text)
+        <span class="fn">print</span>(<span class="str">f"[+] {f}"</span>)
+
+<span class="cm"># Leggi il commit hash da refs/heads/main</span>
+<span class="var">commit_hash</span> = <span class="fn">open</span>(<span class="str">f"{OUT}/refs/heads/main"</span>).<span class="fn">read</span>().<span class="fn">strip</span>()
+<span class="fn">print</span>(<span class="str">f"Commit: {commit_hash}"</span>)
+
+<span class="cm"># Scarica ricorsivamente: commit → tree → blob</span>
+<span class="var">visited</span> = <span class="fn">set</span>()
+
+<span class="kw">def</span> <span class="fn">crawl</span>(<span class="var">sha</span>):
+    <span class="kw">if</span> <span class="var">sha</span> <span class="kw">in</span> <span class="var">visited</span>: <span class="kw">return</span>
+    <span class="var">visited</span>.<span class="fn">add</span>(<span class="var">sha</span>)
+    <span class="var">data</span> = <span class="fn">download_object</span>(<span class="var">sha</span>)
+    <span class="kw">if</span> <span class="kw">not</span> <span class="var">data</span>: <span class="kw">return</span>
+
+    <span class="cm"># Trova SHA-1 referenziati nel contenuto</span>
+    <span class="kw">for</span> m <span class="kw">in</span> re.<span class="fn">findall</span>(<span class="str">rb'[0-9a-f]{40}'</span>, <span class="var">data</span>):
+        <span class="fn">crawl</span>(m.<span class="fn">decode</span>())
+
+<span class="fn">crawl</span>(<span class="var">commit_hash</span>)
+<span class="fn">print</span>(<span class="str">f"Downloaded {len(visited)} objects"</span>)</pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 12 ==================== -->
+<section id="s12" class="section">
+    <h2 class="section-title">🐙 12. GitHub API & Enumerazione Remota</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Bash — GitHub API con curl</span><span class="badge badge-api">API</span></div>
+        <pre><span class="cm"># ===== INFO REPO =====</span>
+<span class="prompt">$</span> curl -s https://api.github.com/repos/USER/REPO | jq .
+<span class="prompt">$</span> curl -s https://api.github.com/repos/USER/REPO | jq '{name,description,created_at,updated_at,language,default_branch}'
+
+<span class="cm"># ===== COMMIT =====</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/commits" | jq '.[].commit.message'
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/commits?per_page=100" | jq '.[] | {sha: .sha, message: .commit.message, author: .commit.author.name, date: .commit.author.date}'
+
+<span class="cm"># Commit specifico (con diff!)</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/commits/SHA" | jq '.files[] | {filename, status, patch}'
+
+<span class="cm"># ===== BRANCH =====</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/branches" | jq '.[].name'
+<span class="out">["main", "develop", "<span class="hi">secret-feature</span>", "<span class="hi">flag-branch</span>"]</span>
+
+<span class="cm"># ===== TAG & RELEASE =====</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/tags" | jq '.[].name'
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/releases" | jq '.[] | {tag_name, name, body}'
+<span class="cm"># Il body delle release può contenere la flag!</span>
+
+<span class="cm"># ===== ISSUE & PULL REQUEST =====</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/issues?state=all" | jq '.[] | {number, title, body}'
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/pulls?state=all" | jq '.[] | {number, title, body}'
+<span class="cm"># Le issue chiuse e le PR possono contenere info sensibili!</span>
+
+<span class="cm"># Commenti sulle issue</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/issues/1/comments" | jq '.[].body'
+
+<span class="cm"># ===== GIST dell'utente =====</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/users/USER/gists" | jq '.[] | {id, description, files}'
+<span class="cm"># I gist possono contenere credenziali/flag!</span>
+
+<span class="cm"># ===== SEARCH (potentissimo!) =====</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/search/code?q=flag+repo:USER/REPO" | jq '.items[] | {path, html_url}'
+<span class="prompt">$</span> curl -s "https://api.github.com/search/code?q=password+repo:USER/REPO"
+<span class="prompt">$</span> curl -s "https://api.github.com/search/code?q=secret_key+org:TARGET_ORG"
+
+<span class="cm"># ===== EVENTI (attività recente) =====</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/events" | jq '.[].type'
+<span class="cm"># PushEvent, CreateEvent, DeleteEvent — vedi anche branch cancellati!</span>
+
+<span class="cm"># ===== CON TOKEN (per repo privati o rate limit) =====</span>
+<span class="prompt">$</span> curl -s -H "Authorization: token ghp_YOUR_TOKEN" "https://api.github.com/repos/USER/PRIVATE_REPO"
+
+<span class="cm"># ===== GitHub CLI (gh) =====</span>
+<span class="prompt">$</span> gh repo view USER/REPO
+<span class="prompt">$</span> gh issue list -R USER/REPO --state all
+<span class="prompt">$</span> gh pr list -R USER/REPO --state all
+<span class="prompt">$</span> gh release list -R USER/REPO
+<span class="prompt">$</span> gh gist list -u USER</pre>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Commit accessibili via hash anche se non in nessun branch</div>
+        <p>Su GitHub, anche i commit <strong>rimossi da tutti i branch</strong> (dopo force-push/rebase) sono ancora accessibili via API se conosci l'hash! Puoi trovarli negli eventi, nei commenti delle PR, o nei reflog condivisi.</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="cm"># Accedi a un commit "fantasma" (non in nessun branch)</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/commits/DEAD_HASH"
+<span class="prompt">$</span> curl -s "https://github.com/USER/REPO/commit/DEAD_HASH"   <span class="cm"># anche via web!</span>
+
+<span class="cm"># Trova gli hash nei PushEvent</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/USER/REPO/events" | jq '.[] | select(.type=="PushEvent") | .payload.commits[].sha'</pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 13 ==================== -->
+<section id="s13" class="section">
+    <h2 class="section-title">📂 13. Stash, Submodule & Worktree</h2>
+
+    <div class="code-block">
+        <div class="code-header"><span class="lang">Stash, Submodule, Hooks</span><span class="badge badge-git">Git</span></div>
+        <pre><span class="cm"># ===== STASH — Modifiche salvate "temporaneamente" =====</span>
+<span class="prompt">$</span> git stash list
+<span class="out">stash@{0}: WIP on main: abc1234 Last commit message
+stash@{1}: On develop: saving flag for later</span>    <span class="cm">← SOSPETTO!</span>
+
+<span class="prompt">$</span> git stash show -p stash@{0}             <span class="cm"># diff dello stash</span>
+<span class="prompt">$</span> git stash show -p stash@{1}
+<span class="out"><span class="add">+FLAG = "flag{st4sh_1s_n0t_s4f3}"</span></span>
+
+<span class="cm"># Applica lo stash (ripristina i file)</span>
+<span class="prompt">$</span> git stash pop stash@{1}
+
+<span class="cm"># Lo stash è anche un ref in .git/refs/stash</span>
+<span class="prompt">$</span> cat .git/refs/stash
+<span class="prompt">$</span> git show $(cat .git/refs/stash)
+
+<span class="cm"># ===== SUBMODULES — Repo dentro repo =====</span>
+<span class="prompt">$</span> cat .gitmodules                         <span class="cm"># lista submoduli</span>
+<span class="out">[submodule "secret-lib"]
+    path = lib/secret
+    url = https://github.com/user/secret-lib.git</span>
+
+<span class="prompt">$</span> git submodule init && git submodule update
+<span class="prompt">$</span> cd lib/secret && git log --oneline       <span class="cm"># esplora il submodulo!</span>
+
+<span class="cm"># ===== HOOKS — Script eseguiti automaticamente =====</span>
+<span class="prompt">$</span> ls .git/hooks/
+<span class="out">pre-commit  post-commit  pre-push  post-merge  ...</span>
+
+<span class="prompt">$</span> cat .git/hooks/post-commit              <span class="cm"># potrebbe contenere info o flag!</span>
+
+<span class="cm"># ===== WORKTREE (raro ma possibile) =====</span>
+<span class="prompt">$</span> git worktree list
+
+<span class="cm"># ===== BUNDLE (archivio di un repo) =====</span>
+<span class="cm"># Se trovi un file .bundle:</span>
+<span class="prompt">$</span> git clone challenge.bundle repo/
+<span class="prompt">$</span> cd repo && git log --oneline --all</pre>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 14 ==================== -->
+<section id="s14" class="section">
+    <h2 class="section-title">⚡ 14. Edge Cases & Trappole CTF</h2>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 1: Flag nel messaggio di commit (non nel codice)</div>
+        <p>La flag non è nei file ma nel <strong>messaggio di commit</strong>, nell'<strong>email dell'autore</strong>, o nel <strong>nome del committer</strong>!</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="prompt">$</span> git log --all --format='%H %s %an %ae %cn %ce' | grep -i flag</pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 2: Flag in un branch remoto non tracciato</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="prompt">$</span> git branch -a
+<span class="out">* main
+  remotes/origin/main
+  remotes/origin/develop
+  remotes/origin/<span class="hi">secret-flag-branch</span></span>    <span class="cm">← non checkout-ato!</span>
+
+<span class="prompt">$</span> git checkout remotes/origin/secret-flag-branch
+<span class="prompt">$</span> cat flag.txt</pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 3: Flag in un tag annotato</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="prompt">$</span> git tag
+<span class="out">v1.0
+v2.0</span>
+
+<span class="prompt">$</span> git show v2.0
+<span class="out">tag v2.0
+Tagger: Admin &lt;admin@ctf.com&gt;
+Date:   Mon Jan 15 13:37:00 2024
+
+<span class="hi">flag{t4g_ann0t4t10n_h1dd3n}</span></span></pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 4: Flag in un git note</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="prompt">$</span> git log --show-notes --all
+<span class="prompt">$</span> git notes list
+<span class="prompt">$</span> git notes show HEAD</pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 5: Timestamp dei commit codificano la flag</div>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Python</span><span class="badge badge-py">Python</span></div>
+            <pre><span class="kw">import</span> subprocess
+<span class="var">output</span> = subprocess.<span class="fn">check_output</span>([<span class="str">"git"</span>, <span class="str">"log"</span>, <span class="str">"--all"</span>, <span class="str">"--format=%at"</span>])
+<span class="kw">for</span> line <span class="kw">in</span> <span class="var">output</span>.<span class="fn">decode</span>().<span class="fn">strip</span>().<span class="fn">split</span>(<span class="str">"\n"</span>):
+    <span class="var">ts</span> = <span class="fn">int</span>(line)
+    <span class="cm"># Prova: ultimi 2 digit = ASCII?</span>
+    <span class="fn">print</span>(<span class="fn">chr</span>(<span class="var">ts</span> % <span class="num">128</span>), end=<span class="str">""</span>)</pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 6: git bundle o bare repo</div>
+        <p>Se ricevi un file <span class="il">.bundle</span>, è un archivio portatile di un repo Git:</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="prompt">$</span> git bundle verify challenge.bundle
+<span class="prompt">$</span> git clone challenge.bundle repo/
+<span class="prompt">$</span> cd repo && git log --all --oneline</pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 7: File .gitignore che nasconde la soluzione</div>
+        <p>Il <span class="il">.gitignore</span> potrebbe elencare file che erano nel repo ma poi ignorati. Controlla la history del .gitignore e cerca quei file nei vecchi commit.</p>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 8: Forge di commit (GPG signature)</div>
+        <p>In alcune CTF avanzate, devi verificare le firme GPG dei commit. Un commit non firmato o con firma invalida potrebbe essere stato manomesso:</p>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Bash</span></div>
+            <pre><span class="prompt">$</span> git log --show-signature
+<span class="prompt">$</span> git verify-commit HEAD</pre>
+        </div>
+    </div>
+
+    <div class="card danger">
+        <div class="card-header">🚨 Edge Case 9: GitHub Actions / CI secrets nei log</div>
+        <p>Le GitHub Actions possono leakare segreti nei log delle build. Controlla la tab <strong>Actions</strong> del repo e cerca nei log delle run.</p>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 15 ==================== -->
+<section id="s15" class="section">
+    <h2 class="section-title">🏆 15. Esempi Pratici Completi</h2>
+
+    <h3>Esempio A: Flag rimossa da un commit precedente <span class="diff-easy">Facile</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Scenario: Repo clonato, nessuna flag visibile nei file</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Solve</span><span class="badge badge-bash">Bash</span></div>
+            <pre><span class="prompt">$</span> git log --oneline
+<span class="out">abc1234 Cleaned up the code
+def5678 Refactored config
+111aaaa Initial commit</span>
+
+<span class="cm"># Cerca "flag" nella history</span>
+<span class="prompt">$</span> git log --all -S "flag{" -p
+<span class="out">commit def5678
+    Refactored config
+
+diff --git a/config.py b/config.py
+<span class="del">-SECRET = "flag{g1t_h1st0ry_n3v3r_f0rg3ts}"</span>
+<span class="add">+SECRET = "REDACTED"</span></span>
+
+<span class="cm"># OPPURE direttamente:</span>
+<span class="prompt">$</span> git show def5678:config.py
+<span class="out">SECRET = "flag{g1t_h1st0ry_n3v3r_f0rg3ts}"</span></pre>
+        </div>
+    </div>
+
+    <hr>
+
+    <h3>Esempio B: .git esposto su web → source code → flag <span class="diff-medium">Medio</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Scenario: Sito web con pagina di login, nessuna vulnerabilità ovvia</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Solve</span><span class="badge badge-bash">Bash</span></div>
+            <pre><span class="cm"># Step 1: Controlla se .git è esposto</span>
+<span class="prompt">$</span> curl -s http://target.ctf/.git/HEAD
+<span class="out">ref: refs/heads/main</span>    <span class="cm">← SÌ!</span>
+
+<span class="cm"># Step 2: Dumpa il repo</span>
+<span class="prompt">$</span> git-dumper http://target.ctf/.git/ ./repo
+<span class="prompt">$</span> cd repo && git checkout -- .
+
+<span class="cm"># Step 3: Leggi il source code</span>
+<span class="prompt">$</span> cat index.php
+<span class="out">&lt;?php
+require 'config.php';
+if ($_POST['password'] === $SECRET_PASSWORD) {
+    echo $FLAG;
+}
+?&gt;</span>
+
+<span class="prompt">$</span> cat config.php
+<span class="out">&lt;?php
+$SECRET_PASSWORD = "REDACTED";
+$FLAG = "REDACTED";
+?&gt;</span>
+
+<span class="cm"># Step 4: Cerca nei vecchi commit!</span>
+<span class="prompt">$</span> git log --all -p -- config.php
+<span class="out">commit 111aaaa
++$SECRET_PASSWORD = "sup3r_s3cr3t_p4ss";
++$FLAG = "flag{g1t_dump_ez_m0d3}";</span></pre>
+        </div>
+    </div>
+
+    <hr>
+
+    <h3>Esempio C: Oggetti orfani + stash + branch nascosto <span class="diff-hard">Difficile</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Scenario: Repo locale, git log mostra solo "Initial commit", ma ci sono molti oggetti in .git/objects/</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Solve</span><span class="badge badge-bash">Bash</span></div>
+            <pre><span class="cm"># Step 1: Controlla lo stash</span>
+<span class="prompt">$</span> git stash list
+<span class="out">stash@{0}: WIP on main: Part 1 of the flag</span>
+
+<span class="prompt">$</span> git stash show -p
+<span class="out"><span class="add">+PART1 = "flag{g1t_f0r3n"</span></span>
+
+<span class="cm"># Step 2: Cerca oggetti orfani</span>
+<span class="prompt">$</span> git fsck --unreachable
+<span class="out">unreachable commit aaa111bbb222
+unreachable blob ccc333ddd444</span>
+
+<span class="prompt">$</span> git show aaa111bbb222
+<span class="out">Author: Flag Keeper
+    Part 2 hidden commit
+
+<span class="add">+PART2 = "s1cs_m4st"</span></span>
+
+<span class="prompt">$</span> git cat-file -p ccc333ddd444
+<span class="out">PART3 = "3r_2024}"</span>
+
+<span class="cm"># Step 3: Ricostruisci</span>
+<span class="cm"># Flag: flag{g1t_f0r3ns1cs_m4st3r_2024}</span></pre>
+        </div>
+    </div>
+
+    <hr>
+
+    <h3>Esempio D: GitHub API — Info da repo remoto <span class="diff-medium">Medio</span></h3>
+    <div class="example-scenario">
+        <h4>📋 Scenario: URL di un repo GitHub, devi trovare info senza clonare</h4>
+        <div class="code-block">
+            <div class="code-header"><span class="lang">Solve</span><span class="badge badge-api">API</span></div>
+            <pre><span class="cm"># Controlla branch</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/ctf-org/challenge/branches" | jq '.[].name'
+<span class="out">"main"
+"<span class="hi">flag-was-here</span>"</span>
+
+<span class="cm"># Controlla le issue chiuse</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/ctf-org/challenge/issues?state=closed" | jq '.[0]'
+<span class="out">{
+  "title": "Removed sensitive data",
+  "body": "I accidentally committed the flag in commit 1234abc. Removed it now."
+}</span>
+
+<span class="cm"># Accedi al commit "rimosso"</span>
+<span class="prompt">$</span> curl -s "https://api.github.com/repos/ctf-org/challenge/commits/1234abc" | \
+    jq '.files[].patch'
+<span class="out">"<span class="del">-FLAG = \"flag{gh_4p1_f0r3ns1cs}\"</span>"</span></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== SEZIONE 16 ==================== -->
+<section id="s16" class="section">
+    <h2 class="section-title">📋 16. Cheatsheet Mega-Rapido</h2>
+
+    <h3>🔍 Analisi & Navigazione</h3>
+    <div class="cheatsheet-grid">
+        <div class="cheat-item"><div class="cheat-cmd">git log --oneline --all --graph</div><div class="cheat-desc">Cronologia compatta tutti i branch</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git log --all -p</div><div class="cheat-desc">TUTTO il diff di TUTTI i commit</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git log --all -S "flag{" -p</div><div class="cheat-desc">Trova dove "flag{" è stato aggiunto/rimosso</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git log --all --grep="secret"</div><div class="cheat-desc">Commit con "secret" nel messaggio</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git log --all --diff-filter=D --name-only</div><div class="cheat-desc">File cancellati</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git show HASH:file.txt</div><div class="cheat-desc">Contenuto di un file a un commit</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git ls-tree -r --name-only HASH</div><div class="cheat-desc">Tutti i file a un commit</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git grep "flag{" $(git rev-list --all)</div><div class="cheat-desc">Cerca pattern in OGNI versione</div></div>
+    </div>
+
+    <h3>🔑 Segreti & Metadati</h3>
+    <div class="cheatsheet-grid">
+        <div class="cheat-item"><div class="cheat-cmd">git log --format='%an <%ae> | %cn <%ce>' | sort -u</div><div class="cheat-desc">Tutti autori/committer/email</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git log --all -p | grep -i "password\|secret\|key\|flag"</div><div class="cheat-desc">Cerca credenziali nel diff</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git stash list && git stash show -p</div><div class="cheat-desc">Controlla lo stash!</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git tag -l && git show TAG</div><div class="cheat-desc">Controlla tag e messaggi</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git notes list && git log --show-notes</div><div class="cheat-desc">Controlla le note</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">cat .git/config</div><div class="cheat-desc">Remote URL, email, nome utente</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">cat .git/description</div><div class="cheat-desc">Descrizione del repo</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">cat .git/COMMIT_EDITMSG</div><div class="cheat-desc">Ultimo messaggio commit</div></div>
+    </div>
+
+    <h3>♻️ Recovery</h3>
+    <div class="cheatsheet-grid">
+        <div class="cheat-item"><div class="cheat-cmd">git reflog</div><div class="cheat-desc">Cronologia OGNI cambio di HEAD</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git fsck --unreachable</div><div class="cheat-desc">Oggetti orfani (commit/blob persi)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git fsck --lost-found</div><div class="cheat-desc">Salva orfani in .git/lost-found/</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git cat-file -p HASH</div><div class="cheat-desc">Contenuto raw di qualsiasi oggetto</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git cat-file -t HASH</div><div class="cheat-desc">Tipo oggetto (blob/tree/commit/tag)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git verify-pack -v .git/objects/pack/*.idx</div><div class="cheat-desc">Elenca oggetti nei pack file</div></div>
+    </div>
+
+    <h3>🌐 Remoto & .git esposto</h3>
+    <div class="cheatsheet-grid">
+        <div class="cheat-item"><div class="cheat-cmd">curl http://target/.git/HEAD</div><div class="cheat-desc">Testa se .git è esposto</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git-dumper http://target/.git/ ./repo</div><div class="cheat-desc">Dumpa repo da web</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">git clone --mirror URL</div><div class="cheat-desc">Clone completo (tutti i ref)</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">curl api.github.com/repos/U/R/commits</div><div class="cheat-desc">Commit via API</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">curl api.github.com/repos/U/R/branches</div><div class="cheat-desc">Branch via API</div></div>
+        <div class="cheat-item"><div class="cheat-cmd">curl api.github.com/repos/U/R/issues?state=all</div><div class="cheat-desc">Issue (anche chiuse!)</div></div>
+    </div>
+
+    <div class="highlight-box">
+        <h4 style="color: #f05033; margin-top: 0;">🎯 Checklist "Ho un repo Git in una CTF, che faccio?"</h4>
+        <ol>
+            <li>✅ <span class="il">git log --all --oneline --graph</span> — vedi tutti i branch e la struttura</li>
+            <li>✅ <span class="il">git log --all -p | grep -i flag</span> — cerca "flag" in TUTTA la diff history</li>
+            <li>✅ <span class="il">git branch -a</span> — ci sono branch nascosti/segreti?</li>
+            <li>✅ <span class="il">git tag -l</span> + <span class="il">git show TAG</span> — flag nei tag?</li>
+            <li>✅ <span class="il">git stash list</span> + <span class="il">git stash show -p</span> — flag nello stash?</li>
+            <li>✅ <span class="il">git log --all --format='%ae %ce'</span> — flag nelle email autore/committer?</li>
+            <li>✅ <span class="il">git log --all --diff-filter=D --name-only</span> — file cancellati?</li>
+            <li>✅ <span class="il">git reflog</span> — commit "persi" dopo reset/rebase?</li>
+            <li>✅ <span class="il">git fsck --unreachable</span> — oggetti orfani?</li>
+            <li>✅ <span class="il">git notes list</span> — note nascoste?</li>
+            <li>✅ <span class="il">cat .git/config</span>, <span class="il">.git/description</span>, <span class="il">.git/COMMIT_EDITMSG</span></li>
+            <li>✅ <span class="il">ls .git/hooks/</span> — script con info utili?</li>
+            <li>✅ <span class="il">cat .gitmodules</span> — submoduli con altri repo?</li>
+            <li>✅ Se è un repo GitHub: controlla <strong>issues, PR, releases, gist, eventi</strong> via API</li>
+            <li>✅ <span class="il">gitleaks detect -s .</span> — scansione automatica segreti</li>
+        </ol>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <p>🔎 Git & GitHub Forensics — Guida Completa CTF</p>
+    <p style="margin-top:6px;font-size:.82em;">git log · git show · git reflog · git fsck · git-dumper · GitHub API · gitleaks · truffleHog · bkcrack · oggetti Git</p>
+</footer>
+
+</body>
+</html>
